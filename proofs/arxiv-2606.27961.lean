@@ -1,27 +1,12 @@
 import OMAStatements.S_arxiv_2606_27961
 
-/-!
-# Transversal difference numbers in the square plane
-
-For every odd prime p, the smallest difference set of a transversal of the
-reduction from (ℤ/p²ℤ)² to (ℤ/pℤ)² has cardinality (2p−1)².
-
-Proof by Mapika / Codex. Barcau, Paşol and Ţurcaş formulated the conjecture,
-gave the standard box, settled p=3,5 and proved the cyclic difference estimate.
-The collinear projection uses Robert Leshner’s argument. The box construction,
-fiber count and compensation lemmas use ZedingZhang’s merged reduction R1.
-The finite part rectifies any strict counterexample into an integral transversal.
-
-The lattice argument applies the support-row deletion of González Merino and
-Henze. The common-hull sum bound of Böröczky, Matolcsi, Ruzsa, Santos and Serra
-is proved here by two polygonal chain sweeps. For a large centrally symmetric
-boundary we count distinct sums of elementary segments, using the midpoint
-parallelograms of Craizer, Teixeira and da Silva. The last theorem combines
-the two parts and the sharp box upper bound in the upstream declaration.
--/
-
-/-! Canonical carry labels for a section ZMod(p)² → ZMod(p²)². They are
-based at the edge through the origin and so their image always contains zero. -/
+open Finset (mem_filter mem_image mem_union mem_union_left card_image_of_injective card_le_card
+  disjoint_left mem_union_right mem_insert mem_image_of_mem card_union_of_disjoint mem_univ
+  card_le_card_of_injOn mem_erase mem_singleton mem_inter sum_const card_pos mem_sub
+  filter_subset sub_mem_sub mem_product sum_range_succ)
+open Set (range mem_range_self InjOn BijOn mem_toFinset mem_singleton_iff mem_insert_iff finite_range ncard_le_ncard)
+open Function (Injective RightInverse)
+open Prod (fst snd)
 
 namespace SquarePlaneLabels
 abbrev V (p : ℕ) := ZMod p × ZMod p
@@ -51,7 +36,7 @@ theorem timesP_red (p : ℕ) (a : ZMod (p^2)) : timesP p (red p a) = (p : ZMod (
 
 variable {p : ℕ} [NeZero p]
 
-theorem timesP_inj : Function.Injective (timesP p) := by
+theorem timesP_inj : Injective (timesP p) := by
   apply (injective_iff_map_eq_zero _).mpr
   intro x hx
   obtain ⟨z,rfl⟩ := ZMod.intCast_surjective x
@@ -69,37 +54,39 @@ theorem ker_eq_range (a : ZMod (p^2)) (ha : red p a = 0) : ∃ x, timesP p x = a
 
 def embed (p : ℕ) : V p →+ G p := (timesP p).prodMap (timesP p)
 
-theorem embed_inj : Function.Injective (embed p) := fun _ _ h =>
-  Prod.ext (timesP_inj (congrArg Prod.fst h)) (timesP_inj (congrArg Prod.snd h))
+theorem embed_inj : Injective (embed p) := fun _ _ h =>
+  Prod.ext (timesP_inj (congrArg fst h)) (timesP_inj (congrArg snd h))
 
 theorem embed_down (a : G p) : embed p (down p a) = p • a := by
   apply Prod.ext <;> simp [embed,down,timesP_red,nsmul_eq_mul]
 
 theorem ker_embed (a : G p) (ha : down p a = 0) : ∃ x, embed p x = a := by
-  obtain ⟨u,hu⟩ := ker_eq_range a.1 (congrArg Prod.fst ha)
-  obtain ⟨v,hv⟩ := ker_eq_range a.2 (congrArg Prod.snd ha)
+  obtain ⟨u,hu⟩ := ker_eq_range a.1 (congrArg fst ha)
+  obtain ⟨v,hv⟩ := ker_eq_range a.2 (congrArg snd ha)
   exact ⟨(u,v),Prod.ext hu hv⟩
 
 def edge (s : V p → G p) (u x : V p) := s (x+u) - s x
 
-theorem down_edge (s : V p → G p) (hs : Function.RightInverse s (down p)) (u x : V p) :
+abbrev IsSection (s : V p → G p) := RightInverse s (down p)
+
+theorem down_edge (s : V p → G p) (hs : IsSection s) (u x : V p) :
     down p (edge s u x) = u := by rw [edge,map_sub,hs,hs,add_sub_cancel_left]
 
-theorem label_exists (s : V p → G p) (hs : Function.RightInverse s (down p)) (u x : V p) :
+theorem label_exists (s : V p → G p) (hs : IsSection s) (u x : V p) :
     ∃ v, embed p v = edge s u x - edge s u 0 := by
   apply ker_embed
   rw [map_sub,down_edge s hs,down_edge s hs,sub_self]
 
-noncomputable def label (s : V p → G p) (hs : Function.RightInverse s (down p)) (u x : V p) :
+noncomputable def label (s : V p → G p) (hs : IsSection s) (u x : V p) :
     V p := (label_exists s hs u x).choose
 
-theorem label_spec (s : V p → G p) (hs : Function.RightInverse s (down p)) (u x : V p) :
+theorem label_spec (s : V p → G p) (hs : IsSection s) (u x : V p) :
     embed p (label s hs u x) = edge s u x - edge s u 0 := (label_exists s hs u x).choose_spec
 
-theorem label_zero (s : V p → G p) (hs : Function.RightInverse s (down p)) (u : V p) :
+theorem label_zero (s : V p → G p) (hs : IsSection s) (u : V p) :
     label s hs u 0 = 0 := by apply embed_inj; rw [label_spec, sub_self, map_zero]
 
-theorem label_curl (s : V p → G p) (hs : Function.RightInverse s (down p)) (u v x : V p) :
+theorem label_curl (s : V p → G p) (hs : IsSection s) (u v x : V p) :
     label s hs u (x+v) - label s hs u x = label s hs v (x+u) - label s hs v x := by
   apply embed_inj
   simp only [map_sub,label_spec,edge,add_right_comm x v u]
@@ -109,16 +96,16 @@ theorem cycle_edges (s : V p → G p) (u x : V p) (n : ℕ) :
     ∑ i ∈ Finset.range n, edge s u (x+i • u) = s (x+n • u) - s x := by
   induction n with
   | zero => simp
-  | succ n ih => rw [Finset.sum_range_succ,ih,succ_nsmul,← add_assoc]; unfold edge; abel
+  | succ n ih => rw [sum_range_succ,ih,succ_nsmul,← add_assoc]; unfold edge; abel
 
 theorem p_smul_zero (x : V p) : p • x = 0 := by ext <;> simp [nsmul_eq_mul]
 
-theorem cycle_labels (s : V p → G p) (hs : Function.RightInverse s (down p)) (u x : V p) :
+theorem cycle_labels (s : V p → G p) (hs : IsSection s) (u x : V p) :
     ∑ i ∈ Finset.range p, label s hs u (x+i • u) = -u := by
   apply embed_inj
   rw [map_sum]
   simp only [label_spec, Finset.sum_sub_distrib, cycle_edges, p_smul_zero, add_zero, sub_self,
-    Finset.sum_const, Finset.card_range, zero_sub, map_neg]
+    sum_const, Finset.card_range, zero_sub, map_neg]
   rw [← embed_down, down_edge s hs]
 
 end SquarePlaneLabels
@@ -126,7 +113,6 @@ end SquarePlaneLabels
 namespace SquarePlaneLabels
 open scoped Pointwise
 
-/-- Matrix with columns U,V, on a pair of coordinates. -/
 def columns {R : Type*} [CommRing R] (U V : R × R) : R × R →+ R × R where
   toFun x := (x.1*U.1 + x.2*V.1, x.1*U.2 + x.2*V.2)
   map_zero' := by simp
@@ -135,11 +121,11 @@ def columns {R : Type*} [CommRing R] (U V : R × R) : R × R →+ R × R where
 def determinant {R : Type*} [CommRing R] (u v : R × R) := u.1*v.2 - u.2*v.1
 
 theorem columns_inj_of_det {K : Type*} [Field K] {u v : K × K} (h : determinant u v ≠ 0) :
-    Function.Injective (columns u v) := by
+    Injective (columns u v) := by
   apply (injective_iff_map_eq_zero _).mpr
   rintro ⟨x,y⟩ hxy
-  have hx : x*u.1+y*v.1 = 0 := congrArg Prod.fst hxy
-  have hy : x*u.2+y*v.2 = 0 := congrArg Prod.snd hxy
+  have hx : x*u.1+y*v.1 = 0 := congrArg fst hxy
+  have hy : x*u.2+y*v.2 = 0 := congrArg snd hxy
   have h₁ : x*determinant u v = 0 := by unfold determinant; linear_combination v.2*hx-v.1*hy
   have h₂ : y*determinant u v = 0 := by unfold determinant; linear_combination u.1*hy-u.2*hx
   exact Prod.ext ((mul_eq_zero.mp h₁).resolve_right h) ((mul_eq_zero.mp h₂).resolve_right h)
@@ -160,8 +146,8 @@ theorem columns_embed (U W : G p) (x : V p) :
   nth_rw 1 [← down_lift x]
   rw [embed_down, map_nsmul, ← embed_down, down_columns, down_lift]
 
-theorem columns_inj_lift {U W : G p} (h : Function.Injective (columns (down p U) (down p W))) :
-    Function.Injective (columns U W) := by
+theorem columns_inj_lift {U W : G p} (h : Injective (columns (down p U) (down p W))) :
+    Injective (columns U W) := by
   apply (injective_iff_map_eq_zero _).mpr
   intro x hx
   have hred := congrArg (down p) hx
@@ -170,56 +156,56 @@ theorem columns_inj_lift {U W : G p} (h : Function.Injective (columns (down p U)
   rw [columns_embed, ← map_zero (embed p)] at hx
   rw [h ((embed_inj hx).trans (map_zero _).symm), map_zero]
 
-noncomputable def basisChange (u v : V p) (h : Function.Injective (columns u v)) :
+noncomputable def basisChange (u v : V p) (h : Injective (columns u v)) :
     G p ≃+ G p := by
-  have hi : Function.Injective (columns (liftPoint u) (liftPoint v)) :=
+  have hi : Injective (columns (liftPoint u) (liftPoint v)) :=
     columns_inj_lift (by simpa only [down_lift] using h)
   exact AddEquiv.ofBijective _ ⟨hi,Finite.surjective_of_injective hi⟩
 
-theorem basisChange_apply (u v : V p) (h : Function.Injective (columns u v)) (x : G p) :
+theorem basisChange_apply (u v : V p) (h : Injective (columns u v)) (x : G p) :
     basisChange u v h x = columns (liftPoint u) (liftPoint v) x := rfl
 
-theorem down_basis (u v : V p) (h : Function.Injective (columns u v)) (x : G p) :
+theorem down_basis (u v : V p) (h : Injective (columns u v)) (x : G p) :
     down p (basisChange u v h x) = columns u v (down p x) := by
   rw [basisChange_apply,down_columns,down_lift,down_lift]
 
-theorem basis_embed (u v : V p) (h : Function.Injective (columns u v)) (x : V p) :
+theorem basis_embed (u v : V p) (h : Injective (columns u v)) (x : V p) :
     basisChange u v h (embed p x) = embed p (columns u v x) := by
   rw [basisChange_apply,columns_embed,down_lift,down_lift]
 
-noncomputable def rebase (s : V p → G p) (u v : V p) (h : Function.Injective (columns u v))
+noncomputable def rebase (s : V p → G p) (u v : V p) (h : Injective (columns u v))
     (x : V p) := (basisChange u v h).symm (s (columns u v x))
 
-theorem rebase_section (s : V p → G p) (hs : Function.RightInverse s (down p))
-    (u v : V p) (h : Function.Injective (columns u v)) :
-    Function.RightInverse (rebase s u v h) (down p) := by
+theorem rebase_section (s : V p → G p) (hs : IsSection s)
+    (u v : V p) (h : Injective (columns u v)) :
+    RightInverse (rebase s u v h) (down p) := by
   intro x
   apply h
   rw [← down_basis]
   change down p (basisChange u v h ((basisChange u v h).symm _)) = _
   rw [AddEquiv.apply_symm_apply, hs]
 
-theorem rebase_edge (s : V p → G p) (u v : V p) (h : Function.Injective (columns u v))
+theorem rebase_edge (s : V p → G p) (u v : V p) (h : Injective (columns u v))
     (w x : V p) : basisChange u v h (edge (rebase s u v h) w x) =
     edge s (columns u v w) (columns u v x) := by
   simp [edge,rebase]
 
-theorem rebase_label (s : V p → G p) (hs : Function.RightInverse s (down p))
-    (u v : V p) (h : Function.Injective (columns u v)) (w x : V p) :
+theorem rebase_label (s : V p → G p) (hs : IsSection s)
+    (u v : V p) (h : Injective (columns u v)) (w x : V p) :
     columns u v (label (rebase s u v h) (rebase_section s hs u v h) w x) =
       label s hs (columns u v w) (columns u v x) := by
   apply embed_inj
   rw [← basis_embed _ _ h, label_spec, map_sub, rebase_edge, rebase_edge, label_spec, map_zero]
 
-theorem rebase_ncard (s : V p → G p) (u v : V p) (h : Function.Injective (columns u v)) :
-    (Set.range (rebase s u v h) - Set.range (rebase s u v h)).ncard =
-      (Set.range s - Set.range s).ncard := by
+theorem rebase_ncard (s : V p → G p) (u v : V p) (h : Injective (columns u v)) :
+    (range (rebase s u v h) - range (rebase s u v h)).ncard =
+      (range s - range s).ncard := by
   classical
-  have hr : Set.range (rebase s u v h) = (basisChange u v h).symm '' Set.range s := by
+  have hr : range (rebase s u v h) = (basisChange u v h).symm '' range s := by
     ext z
     constructor
     · rintro ⟨x,rfl⟩
-      exact ⟨_,Set.mem_range_self _,rfl⟩
+      exact ⟨_,mem_range_self _,rfl⟩
     · rintro ⟨_,⟨x,rfl⟩,rfl⟩
       obtain ⟨t,rfl⟩ := (Finite.surjective_of_injective h) x
       exact ⟨t,rfl⟩
@@ -227,21 +213,15 @@ theorem rebase_ncard (s : V p → G p) (u v : V p) (h : Function.Injective (colu
 
 end SquarePlaneLabels
 
-/-! Coordinatewise reduction preserves the difference count of a lattice set
-whose coordinate diameters are at most `⌊(q - 1) / 2⌋`. For the square-plane
-rectification one takes `q = p ^ 2`. -/
-
 namespace SquarePlaneRectification
 
 open scoped Pointwise
 
-/-- Reduce integer coordinates modulo `q`. -/
 def reduceLattice (q : ℕ) : ℤ × ℤ →+ ZMod q × ZMod q where
   toFun x := ((x.1 : ZMod q), (x.2 : ZMod q))
   map_zero' := by simp
   map_add' x y := by ext <;> simp
 
-/-- Pairwise coordinate bounds, with the half-width computed in the integers. -/
 def HalfWidth (q : ℕ) (S : Set (ℤ × ℤ)) : Prop :=
   ∀ a ∈ S, ∀ b ∈ S,
     |a.1 - b.1| ≤ ((q : ℤ) - 1) / 2 ∧ |a.2 - b.2| ≤ ((q : ℤ) - 1) / 2
@@ -256,35 +236,18 @@ private theorem eq_of_cast_eq_of_halfWidth (q : ℕ) (x y : ℤ)
   have hz := Int.eq_zero_of_abs_lt_dvd hdiv hlt
   omega
 
-/-- No two lattice differences agree after coordinatewise reduction. -/
 theorem injOn_difference (q : ℕ) (S : Set (ℤ × ℤ)) (hS : HalfWidth q S) :
-    Set.InjOn (reduceLattice q) (S - S) := by
+    InjOn (reduceLattice q) (S - S) := by
   intro x hx y hy hxy
   obtain ⟨a, ha, b, hb, rfl⟩ := Set.mem_sub.mp hx
   obtain ⟨c, hc, d, hd, rfl⟩ := Set.mem_sub.mp hy
   obtain ⟨hab₁, hab₂⟩ := hS a ha b hb
   obtain ⟨hcd₁, hcd₂⟩ := hS c hc d hd
   apply Prod.ext
-  · exact eq_of_cast_eq_of_halfWidth q _ _ hab₁ hcd₁ (congrArg Prod.fst hxy)
-  · exact eq_of_cast_eq_of_halfWidth q _ _ hab₂ hcd₂ (congrArg Prod.snd hxy)
-
-/-- The integer difference set and its image have the same cardinality. -/
-theorem ncard_image_difference (q : ℕ) (S : Set (ℤ × ℤ)) (hS : HalfWidth q S) :
-    ((reduceLattice q) '' (S - S)).ncard = (S - S).ncard :=
-  (injOn_difference q S hS).ncard_image
-
-/-- Equivalently, taking differences after reduction gives the same count. -/
-theorem ncard_difference_of_reduction (q : ℕ) (S : Set (ℤ × ℤ)) (hS : HalfWidth q S) :
-    ((reduceLattice q) '' S - (reduceLattice q) '' S).ncard = (S - S).ncard := by
-  rw [← Set.image_sub]
-  exact ncard_image_difference q S hS
-
+  · exact eq_of_cast_eq_of_halfWidth q _ _ hab₁ hcd₁ (congrArg fst hxy)
+  · exact eq_of_cast_eq_of_halfWidth q _ _ hab₂ hcd₂ (congrArg snd hxy)
 
 end SquarePlaneRectification
-
-/-! Integration of a closed discrete one-form on a natural-number grid,
-and constancy of its period displacements. All results apply coordinatewise
-or to the entire pair of integer labels. -/
 
 namespace SquarePlaneRectification
 
@@ -298,13 +261,13 @@ theorem gridPotential_zero (X Y : ℕ → ℕ → A) : gridPotential X Y 0 0 = 0
 
 theorem gridPotential_y (X Y : ℕ → ℕ → A) (i j : ℕ) :
     gridPotential X Y i (j+1) = gridPotential X Y i j + Y i j := by
-  simp [gridPotential, Finset.sum_range_succ, add_assoc]
+  simp [gridPotential, sum_range_succ, add_assoc]
 
 theorem gridPotential_x (X Y : ℕ → ℕ → A)
     (closed : ∀ i j, X i j + Y (i+1) j = Y i j + X i (j+1)) (i j : ℕ) :
     gridPotential X Y (i+1) j = gridPotential X Y i j + X i j := by
   induction j with
-  | zero => simp [gridPotential, Finset.sum_range_succ]
+  | zero => simp [gridPotential, sum_range_succ]
   | succ j ih =>
     rw [gridPotential_y, gridPotential_y, ih, add_assoc, closed, ← add_assoc]
 
@@ -344,12 +307,7 @@ theorem gridPotential_period (X Y : ℕ → ℕ → A)
   simpa only [gridPotential_zero, sub_zero] using
     grid_period (gridPotential_x X Y closed) (gridPotential_y X Y) a b px py i j
 
-
 end SquarePlaneRectification
-
-/-! Oscillation of the centered lattice potential in the all-prime rectification.
-The period and both indices of the potential are natural numbers. Each increment
-of the uncentered coordinate is an integer between zero and one. -/
 
 namespace SquarePlaneRectification
 
@@ -363,8 +321,6 @@ theorem walk_bounds (f : ℕ → ℤ) (step : ∀ n, 0 ≤ f (n+1) - f n ∧ f (
     change 0 ≤ f (a+k+1) - f a ∧ f (a+k+1) - f a ≤ (k : ℤ) + 1
     omega
 
-/-- The centered displacement of any arc of the cycle has absolute value at
-most the product of the number of ones and the number of zeros. -/
 theorem cyclic_displacement (p : ℕ) (h : ℤ) (f : ℕ → ℤ)
     (step : ∀ n, 0 ≤ f (n+1) - f n ∧ f (n+1) - f n ≤ 1)
     (period : ∀ n, f (n+p) - f n = h) (a k : ℕ) (hk : k ≤ p) :
@@ -413,8 +369,6 @@ theorem centered_line (p : ℕ) (h : ℤ) (f : ℕ → ℤ)
   rw [show j+(i-j)=i by omega, Int.ofNat_sub hij] at ha
   convert ha using 2; ring
 
-/-- Every coordinate of the image on a fundamental square meets the half-width
-bound required by the no-wrap theorem at modulus p². -/
 theorem centered_half_width (p : ℕ) (ho : Odd p) (hx hy : ℤ) (F : ℕ → ℕ → ℤ)
     (sx : ∀ i j, 0 ≤ F (i+1) j - F i j ∧ F (i+1) j - F i j ≤ 1)
     (sy : ∀ i j, 0 ≤ F i (j+1) - F i j ∧ F i (j+1) - F i j ≤ 1)
@@ -435,7 +389,6 @@ theorem centered_half_width (p : ℕ) (ho : Odd p) (hx hy : ℤ) (F : ℕ → �
   rw [he]
   omega
 
-
 end SquarePlaneRectification
 
 namespace SquarePlaneRectification
@@ -449,7 +402,6 @@ theorem cancel_mod_sq {p : ℕ} (hp : 0 < p) {u : ℤ}
   rw [Nat.cast_pow, pow_two] at hd
   exact Int.dvd_of_mul_dvd_mul_left (by exact_mod_cast hp.ne') hd
 
-/-- One output coordinate of the section in normalized independent axes. -/
 structure NormalCoord (p : ℕ) where
   s : ℕ → ℕ → ZMod (p^2)
   X : ℕ → ℕ → ℤ
@@ -562,8 +514,6 @@ theorem period_congruences (C : NormalCoord p) (hp : 2 < p) :
     simp at he
     linear_combination -he
 
-/-- The uncentered and centered lifts differ, modulo p², by an affine expression
-whose linear coefficients are divisible by p. -/
 theorem section_centered (C : NormalCoord p) (hp : 2 < p) (i j : ℕ) :
     C.s i j = C.s 0 0 + (C.R i j : ZMod (p^2)) +
       i * ((C.a+C.hx : ℤ) : ZMod (p^2)) + j * ((C.b+C.hy : ℤ) : ZMod (p^2)) := by
@@ -644,7 +594,7 @@ theorem original_residue_diff (C D : NormalCoord p) (hp : 2 < p) (t u : ZMod p �
   apply Prod.ext <;> simp [original, axes, reduce_original_coord _ hp]
 
 theorem lifted_halfWidth (C D : NormalCoord p) (hp : 2 < p) (ho : Odd p) :
-    HalfWidth (p^2) (Set.range (lifted C D)) := by
+    HalfWidth (p^2) (range (lifted C D)) := by
   rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
   let ix (x : ZMod p) : Fin p := ⟨x.val, x.val_lt⟩
   simpa only [lifted, Nat.cast_pow] using
@@ -661,8 +611,8 @@ theorem congruent_displacement (C D : NormalCoord p) (hp : 2 < p) (t u v w : ZMo
     original C D t - original C D u = original C D v - original C D w ↔
     reduceLattice (p^2) (lifted C D t - lifted C D u) =
       reduceLattice (p^2) (lifted C D v - lifted C D w) := by
-  have hx := index_dvd (congrArg Prod.fst h)
-  have hy := index_dvd (congrArg Prod.snd h)
+  have hx := index_dvd (congrArg fst h)
+  have hy := index_dvd (congrArg snd h)
   have f (E : NormalCoord p) := E.diff_modsq_iff hp _ _ _ _ _ _ _ _ hx hy
   change (_, _) = (_, _) ↔ (_, _) = (_, _)
   rw [Prod.mk.injEq, Prod.mk.injEq]
@@ -675,20 +625,20 @@ open scoped Pointwise
 
 theorem ncard_range_of_same_fibers {I A B : Type*} (f : I → A) (g : I → B)
     (fibers : ∀ x y, f x = f y ↔ g x = g y) :
-    (Set.range f).ncard = (Set.range g).ncard := by
+    (range f).ncard = (range g).ncard := by
   classical
-  let pick (a : A) (ha : a ∈ Set.range f) : I := Classical.choose ha
-  have pick_spec (a : A) (ha : a ∈ Set.range f) : f (pick a ha) = a :=
+  let pick (a : A) (ha : a ∈ range f) : I := Classical.choose ha
+  have pick_spec (a : A) (ha : a ∈ range f) : f (pick a ha) = a :=
     Classical.choose_spec ha
   apply Set.ncard_congr (fun a ha => g (pick a ha))
-  · exact fun a ha => Set.mem_range_self _
+  · exact fun a ha => mem_range_self _
   · intro a b ha hb h
     simpa only [pick_spec] using (fibers _ _).mpr h
   · rintro _ ⟨i, rfl⟩
-    exact ⟨f i, Set.mem_range_self _, (fibers _ _).mp (pick_spec _ _)⟩
+    exact ⟨f i, mem_range_self _, (fibers _ _).mp (pick_spec _ _)⟩
 
 theorem range_diff {I A : Type*} [SubtractionMonoid A] (f : I → A) :
-    Set.range f - Set.range f = Set.range (fun x : I × I => f x.1 - f x.2) := by
+    range f - range f = range (fun x : I × I => f x.1 - f x.2) := by
   ext z
   constructor
   · rintro ⟨_, ⟨x,rfl⟩, _, ⟨y,rfl⟩, rfl⟩
@@ -699,7 +649,7 @@ theorem range_diff {I A : Type*} [SubtractionMonoid A] (f : I → A) :
 variable {p : ℕ} [NeZero p]
 
 theorem lift_diff_iff (C D : NormalCoord p) (hp : 2 < p) (ho : Odd p)
-    (indep : Function.Injective (axes C D)) (t u v w : ZMod p × ZMod p) :
+    (indep : Injective (axes C D)) (t u v w : ZMod p × ZMod p) :
     original C D t - original C D u = original C D v - original C D w ↔
       lifted C D t - lifted C D u = lifted C D v - lifted C D w := by
   constructor
@@ -708,21 +658,18 @@ theorem lift_diff_iff (C D : NormalCoord p) (hp : 2 < p) (ho : Odd p)
     rw [original_residue_diff C D hp, original_residue_diff C D hp] at hd
     have hm := (congruent_displacement C D hp t u v w (indep hd)).mp h
     apply injOn_difference (p^2) _ (lifted_halfWidth C D hp ho) _ _ hm <;>
-      exact Set.sub_mem_sub (Set.mem_range_self _) (Set.mem_range_self _)
+      exact Set.sub_mem_sub (mem_range_self _) (mem_range_self _)
   · intro h
     have hd := congrArg (reduceLattice p) h
     simp only [map_sub, reduce_lifted C D hp, ← axes_sub] at hd
     exact (congruent_displacement C D hp t u v w (indep hd)).mpr
       (congrArg (reduceLattice (p^2)) h)
 
-/-- For two normalized output coordinates with independent residue axes, the
-explicit integer lift is a transversal with exactly the original number of
-differences. This is the last implication in finite-to-lattice rectification. -/
 theorem normalized_lift (C D : NormalCoord p) (hp : 2 < p) (ho : Odd p)
-    (indep : Function.Injective (axes C D)) :
-    Set.BijOn (reduceLattice p) (Set.range (lifted C D)) Set.univ ∧
-    (Set.range (original C D) - Set.range (original C D)).ncard =
-      (Set.range (lifted C D) - Set.range (lifted C D)).ncard := by
+    (indep : Injective (axes C D)) :
+    BijOn (reduceLattice p) (range (lifted C D)) Set.univ ∧
+    (range (original C D) - range (original C D)).ncard =
+      (range (lifted C D) - range (lifted C D)).ncard := by
   constructor
   · refine ⟨fun _ _ => Set.mem_univ _, ?_, ?_⟩
     · rintro _ ⟨t,rfl⟩ _ ⟨u,rfl⟩ h
@@ -730,14 +677,12 @@ theorem normalized_lift (C D : NormalCoord p) (hp : 2 < p) (ho : Odd p)
       rw [indep h]
     · intro y _
       obtain ⟨t,rfl⟩ := (Finite.surjective_of_injective indep) y
-      exact ⟨_, Set.mem_range_self t, reduce_lifted C D hp t⟩
+      exact ⟨_, mem_range_self t, reduce_lifted C D hp t⟩
   · rw [range_diff, range_diff]
     apply ncard_range_of_same_fibers
     exact fun x y => lift_diff_iff C D hp ho indep x.1 x.2 y.1 y.2
 
 end SquarePlaneRectification
-
-/-! Moving compatible triangular label images to normalized coordinates. -/
 
 namespace SquarePlaneLabels
 open SquarePlaneRectification
@@ -775,17 +720,16 @@ def makeCoord (r : V p → ZMod (p^2)) (a b : ZMod (p^2))
   spery i j := by simp
 
 def Rectified (s : V p → G p) : Prop :=
-  ∃ S : Set (ℤ × ℤ), S.Finite ∧ Set.BijOn (reduceLattice p) S Set.univ ∧
-    (Set.range s - Set.range s).ncard = (S-S).ncard
+  ∃ S : Set (ℤ × ℤ), S.Finite ∧ BijOn (reduceLattice p) S Set.univ ∧
+    (range s - range s).ncard = (S-S).ncard
 
-/-- The finite alphabet of each coordinate of one edge has at most two values. -/
 def binaryStep (r : V p → G p) (e : V p) (a : G p) : Prop :=
   ∀ x, let z := edge r e x
        (z.1 = a.1 ∨ z.1 = a.1+p) ∧ (z.2 = a.2 ∨ z.2 = a.2+p)
 
 theorem rectified_binary (r : V p → G p) (hp : 2 < p) (ho : Odd p) (A B : G p)
     (sx : binaryStep r (1,0) A) (sy : binaryStep r (0,1) B)
-    (hi : Function.Injective (columns (down p A) (down p B))) : Rectified r := by
+    (hi : Injective (columns (down p A) (down p B))) : Rectified r := by
   have sx' (i j : ZMod p) := sx (i,j)
   have sy' (i j : ZMod p) := sy (i,j)
   simp [edge] at sx' sy'
@@ -798,7 +742,7 @@ theorem rectified_binary (r : V p → G p) (hp : 2 < p) (ho : Odd p) (A B : G p)
     funext t
     simp [original,C,D,makeCoord]
   obtain ⟨bij,eq⟩ := normalized_lift C D hp ho (haxes ▸ hi)
-  exact ⟨_,Set.finite_range _,bij,horig ▸ eq⟩
+  exact ⟨_,finite_range _,bij,horig ▸ eq⟩
 
 end SquarePlaneLabels
 
@@ -812,10 +756,7 @@ def triangle (t P Q : V p) : Set (V p) := {t,t+P,t+Q}
 theorem down_embed_zero (z : V p) : down p (embed p z) = 0 := by
   rw [← down_lift z,embed_down,map_nsmul,p_smul_zero]
 
-/-- For two independent input axes whose label triangles are translates, the
-point set in the original finite plane rectifies. The two input axes and the two
-label columns may be different bases. -/
-theorem rectified_of_aligned (s : V p → G p) (hs : Function.RightInverse s (down p))
+theorem rectified_of_aligned (s : V p → G p) (hs : IsSection s)
     (hp : 2 < p) (ho : Odd p) (u v P Q t z : V p)
     (huv : determinant u v ≠ 0) (hPQ : determinant P Q ≠ 0)
     (hu : ∀ x, label s hs u x ∈ triangle t P Q)
@@ -872,7 +813,7 @@ theorem rectified_of_aligned (s : V p → G p) (hs : Function.RightInverse s (do
     change _ = columns u v i
     rw [← hA,← hB]
     ext <;> simp [columns] <;> ring
-  have indep : Function.Injective (columns (down p U) (down p W)) := by
+  have indep : Injective (columns (down p U) (down p W)) := by
     intro a b he
     exact hM ((comp a).symm.trans ((congrArg (columns P Q) he).trans (comp b)))
   have hz := rectified_binary r hp ho U W
@@ -880,21 +821,17 @@ theorem rectified_of_aligned (s : V p → G p) (hs : Function.RightInverse s (do
     (binary (0,1) v z (by ext <;> simp [M,columns]) hv) indep
   obtain ⟨S,fin,bij,card⟩ := hz
   refine ⟨S,fin,bij,?_⟩
-  have hr : Set.range r = B.symm '' Set.range s := by
+  have hr : range r = B.symm '' range s := by
     ext y
     constructor
     · rintro ⟨x,rfl⟩
-      exact ⟨_,Set.mem_range_self _,rfl⟩
+      exact ⟨_,mem_range_self _,rfl⟩
     · rintro ⟨_,⟨x,rfl⟩,rfl⟩
       obtain ⟨y,rfl⟩ := (Finite.surjective_of_injective hM) x
       exact ⟨y,rfl⟩
   rwa [hr, ← Set.image_sub,B.symm.injective.injOn.ncard_image] at card
 
 end SquarePlaneLabels
-
-/-! Cyclic cross-transversal estimate used in Leshner's projection argument.
-The one-dimensional bound is due to Barcau, Paşol and Ţurcaş. The proof below
-uses the fact that two singleton displacement fibers force equal residues. -/
 
 namespace SquarePlaneCyclic
 
@@ -912,7 +849,7 @@ theorem red_of_mul_eq_zero {a : ZMod (p^2)} (h : (p : ZMod (p^2))*a = 0) : red p
   exact hv
 
 theorem singleton_unique (s t : ZMod p → ZMod (p^2))
-    (hs : Function.RightInverse s (red p))
+    (hs : RightInverse s (red p))
     (u v : ZMod p) (a b : ZMod (p^2))
     (hu : ∀ x, s (x+u) - t x = a) (hv : ∀ x, s (x+v) - t x = b) : u = v := by
   have move (x : ZMod p) : s (x + (u-v)) = s x + (a-b) := by
@@ -935,17 +872,17 @@ theorem singleton_unique (s t : ZMod p → ZMod (p^2))
   exact sub_eq_zero.mp hmove
 
 def fiber (s t : ZMod p → ZMod (p^2)) (u : ZMod p) : Set (ZMod (p^2)) :=
-  Set.range (fun x => s (x+u) - t x)
+  range (fun x => s (x+u) - t x)
 
 theorem cross_count (s t : ZMod p → ZMod (p^2))
-    (hs : Function.RightInverse s (red p)) (ht : Function.RightInverse t (red p)) :
-    (Set.range s - Set.range t).ncard = ∑ u, (fiber s t u).ncard := by
+    (hs : RightInverse s (red p)) (ht : RightInverse t (red p)) :
+    (range s - range t).ncard = ∑ u, (fiber s t u).ncard := by
   classical
-  let D := (Set.range s - Set.range t).toFinset
+  let D := (range s - range t).toFinset
   have hf (u : ZMod p) : D.filter (fun z => red p z = u) = (fiber s t u).toFinset := by
     ext z
-    rw [Set.mem_toFinset]
-    simp only [D, Finset.mem_filter, Set.mem_toFinset, Set.mem_sub, fiber, Set.mem_range]
+    rw [mem_toFinset]
+    simp only [D, mem_filter, mem_toFinset, Set.mem_sub, fiber, Set.mem_range]
     constructor
     · rintro ⟨⟨_, ⟨i,rfl⟩, _, ⟨j,rfl⟩,rfl⟩, he⟩
       rw [map_sub, hs, ht] at he
@@ -953,26 +890,26 @@ theorem cross_count (s t : ZMod p → ZMod (p^2))
     · rintro ⟨j,rfl⟩
       exact ⟨⟨_,⟨_,rfl⟩,_,⟨_,rfl⟩,rfl⟩,by rw [map_sub,hs,ht]; abel⟩
   have h := Finset.card_eq_sum_card_fiberwise (f := red p) (s := D) (t := Finset.univ)
-    (fun _ _ => Finset.mem_univ _)
+    (fun _ _ => mem_univ _)
   simpa only [hf, D, ← Set.ncard_eq_toFinset_card'] using h
 
 theorem cross_transversals (s t : ZMod p → ZMod (p^2))
-    (hs : Function.RightInverse s (red p)) (ht : Function.RightInverse t (red p)) :
-    2*p-1 ≤ (Set.range s - Set.range t).ncard := by
+    (hs : RightInverse s (red p)) (ht : RightInverse t (red p)) :
+    2*p-1 ≤ (range s - range t).ncard := by
   classical
   rw [cross_count s t hs ht]
-  have pos (u : ZMod p) : 0 < (fiber s t u).ncard := (Set.ncard_pos (Set.toFinite _)).mpr ⟨_,Set.mem_range_self 0⟩
+  have pos (u : ZMod p) : 0 < (fiber s t u).ncard := (Set.ncard_pos (Set.toFinite _)).mpr ⟨_,mem_range_self 0⟩
   have unique (u v : ZMod p) (hu : (fiber s t u).ncard = 1) (hv : (fiber s t v).ncard = 1) :
       u = v := by
     obtain ⟨a,ha⟩ := Set.ncard_eq_one.mp hu
     obtain ⟨b,hb⟩ := Set.ncard_eq_one.mp hv
     apply singleton_unique s t hs u v a b
     · intro x
-      have hx : s (x+u) - t x ∈ fiber s t u := Set.mem_range_self x
-      rwa [ha, Set.mem_singleton_iff] at hx
+      have hx : s (x+u) - t x ∈ fiber s t u := mem_range_self x
+      rwa [ha, mem_singleton_iff] at hx
     · intro x
-      have hx : s (x+v) - t x ∈ fiber s t v := Set.mem_range_self x
-      rwa [hb, Set.mem_singleton_iff] at hx
+      have hx : s (x+v) - t x ∈ fiber s t v := mem_range_self x
+      rwa [hb, mem_singleton_iff] at hx
   obtain ⟨r,hr⟩ : ∃ r : ZMod p, ∀ u, u ≠ r → 2 ≤ (fiber s t u).ncard := by
     by_cases h : ∃ r, (fiber s t r).ncard = 1
     · obtain ⟨r,hr⟩ := h
@@ -983,9 +920,9 @@ theorem cross_transversals (s t : ZMod p → ZMod (p^2))
     · exact ⟨0,fun u _ => by have := pos u; have := not_exists.mp h u; omega⟩
   have lower := Finset.sum_le_sum (s := (Finset.univ : Finset (ZMod p)).erase r)
     (f := fun _ => 2) (g := fun u => (fiber s t u).ncard)
-    (fun u hu => hr u (Finset.mem_erase.mp hu).1)
+    (fun u hu => hr u (mem_erase.mp hu).1)
   have all := Finset.sum_erase_add (Finset.univ : Finset (ZMod p))
-    (fun u => (fiber s t u).ncard) (Finset.mem_univ r)
+    (fun u => (fiber s t u).ncard) (mem_univ r)
   simp [Finset.card_erase_of_mem, ZMod.card] at lower
   have := pos r
   omega
@@ -998,41 +935,40 @@ variable {p : ℕ} [NeZero p]
 
 def rows (X : ZMod p → ZMod p → ZMod (p^2)) (Y : ZMod p → ZMod (p^2)) :
     Set (ZMod (p^2) × ZMod (p^2)) :=
-  Set.range (fun t : ZMod p × ZMod p => (X t.2 t.1, Y t.2))
+  range (fun t : ZMod p × ZMod p => (X t.2 t.1, Y t.2))
 
-/-- Leshner's projection bound after the horizontal derivative has been straightened. -/
 theorem rows_bound (X : ZMod p → ZMod p → ZMod (p^2)) (Y : ZMod p → ZMod (p^2))
-    (hX : ∀ j, Function.RightInverse (X j) (red p))
-    (hY : Function.RightInverse Y (red p)) :
+    (hX : ∀ j, RightInverse (X j) (red p))
+    (hY : RightInverse Y (red p)) :
     (2*p-1)^2 ≤ (rows X Y - rows X Y).ncard := by
   classical
-  let V := (Set.range Y - Set.range Y).toFinset
+  let V := (range Y - range Y).toFinset
   let D := (rows X Y - rows X Y).toFinset
   have maps : ∀ z ∈ D, z.2 ∈ V := by
     rintro z hz
     change z ∈ (rows X Y - rows X Y).toFinset at hz
-    rw [Set.mem_toFinset] at hz
+    rw [mem_toFinset] at hz
     obtain ⟨_,⟨a,rfl⟩,_,⟨b,rfl⟩,rfl⟩ := Set.mem_sub.mp hz
-    exact Set.mem_toFinset.mpr (Set.sub_mem_sub (Set.mem_range_self _) (Set.mem_range_self _))
+    exact mem_toFinset.mpr (Set.sub_mem_sub (mem_range_self _) (mem_range_self _))
   have fiber_lower (v : ZMod (p^2)) (hv : v ∈ V) :
       2*p-1 ≤ (D.filter (fun z => z.2 = v)).card := by
-    obtain ⟨_,⟨j,rfl⟩,_,⟨k,rfl⟩,rfl⟩ := Set.mem_sub.mp (Set.mem_toFinset.mp hv)
-    let A := (Set.range (X j) - Set.range (X k)).toFinset
+    obtain ⟨_,⟨j,rfl⟩,_,⟨k,rfl⟩,rfl⟩ := Set.mem_sub.mp (mem_toFinset.mp hv)
+    let A := (range (X j) - range (X k)).toFinset
     have embed : A.card ≤ (D.filter (fun z => z.2 = Y j-Y k)).card := by
-      apply Finset.card_le_card_of_injOn (fun x => (x, Y j - Y k))
+      apply card_le_card_of_injOn (fun x => (x, Y j - Y k))
       · intro x hx
-        obtain ⟨_,⟨i,rfl⟩,_,⟨l,rfl⟩,rfl⟩ := Set.mem_sub.mp (Set.mem_toFinset.mp hx)
-        refine Finset.mem_filter.mpr ⟨Set.mem_toFinset.mpr ?_,rfl⟩
-        exact Set.sub_mem_sub (Set.mem_range_self (f := fun t : ZMod p × ZMod p =>
-          (X t.2 t.1, Y t.2)) (i,j)) (Set.mem_range_self (l,k))
+        obtain ⟨_,⟨i,rfl⟩,_,⟨l,rfl⟩,rfl⟩ := Set.mem_sub.mp (mem_toFinset.mp hx)
+        refine mem_filter.mpr ⟨mem_toFinset.mpr ?_,rfl⟩
+        exact Set.sub_mem_sub (mem_range_self (f := fun t : ZMod p × ZMod p =>
+          (X t.2 t.1, Y t.2)) (i,j)) (mem_range_self (l,k))
       · intro a _ b _ h
-        exact congrArg Prod.fst h
+        exact congrArg fst h
     exact (cross_transversals _ _ (hX j) (hX k)).trans (by
       simpa only [A, ← Set.ncard_eq_toFinset_card'] using embed)
   have sum_bound := Finset.sum_le_sum fiber_lower
-  have total := Finset.card_eq_sum_card_fiberwise (f := Prod.snd) maps
+  have total := Finset.card_eq_sum_card_fiberwise (f := snd) maps
   rw [← total] at sum_bound
-  simp only [Finset.sum_const, nsmul_eq_mul, V, D, ← Set.ncard_eq_toFinset_card'] at sum_bound
+  simp only [sum_const, nsmul_eq_mul, V, D, ← Set.ncard_eq_toFinset_card'] at sum_bound
   rw [pow_two]
   exact (Nat.mul_le_mul_right _ (cross_transversals Y Y hY hY)).trans sum_bound
 
@@ -1050,21 +986,18 @@ def shear (c : ZMod (p^2)) : ZMod (p^2) × ZMod (p^2) →+ ZMod (p^2) × ZMod (p
   map_zero' := by simp
   map_add' x y := by ext <;> simp <;> ring
 
-theorem shear_injective (c : ZMod (p^2)) : Function.Injective (shear c) := by
+theorem shear_injective (c : ZMod (p^2)) : Injective (shear c) := by
   rintro ⟨a,b⟩ ⟨u,v⟩ h
   change (a,b-c*a) = (u,v-c*u) at h
   obtain ⟨rfl,hv⟩ := Prod.mk.inj h
   exact Prod.ext rfl (sub_left_inj.mp hv)
 
-/-- A section with constant transverse increment on horizontal edges satisfies
-the sharp lower bound. The shear uses that the product of two elements of the
-kernel of reduction mod p is zero modulo p². -/
 theorem constant_horizontal (s : ZMod p × ZMod p → ZMod (p^2) × ZMod (p^2))
     (hs : ∀ t, (red p (s t).1, red p (s t).2) = t)
     (c : ZMod (p^2)) (step : ∀ i j, (s (i+1,j)).2 - (s (i,j)).2 = c) :
-    (2*p-1)^2 ≤ (Set.range s - Set.range s).ncard := by
-  have sx (i j : ZMod p) : red p (s (i,j)).1 = i := congrArg Prod.fst (hs (i,j))
-  have sy (i j : ZMod p) : red p (s (i,j)).2 = j := congrArg Prod.snd (hs (i,j))
+    (2*p-1)^2 ≤ (range s - range s).ncard := by
+  have sx (i j : ZMod p) : red p (s (i,j)).1 = i := congrArg fst (hs (i,j))
+  have sy (i j : ZMod p) : red p (s (i,j)).2 = j := congrArg snd (hs (i,j))
   have hc : red p c = 0 := by rw [← step 0 0, map_sub, sy, sy, sub_self]
   let X (j i : ZMod p) := (s (i,j)).1
   let Y (j : ZMod p) := ((shear c) (s (0,j))).2
@@ -1080,14 +1013,14 @@ theorem constant_horizontal (s : ZMod p × ZMod p → ZMod (p^2) × ZMod (p^2))
       | zero => simp [Y]
       | succ n ih => rw [Nat.cast_succ, fixed, ih]
     simpa using iter i.val
-  have hr : rows X Y = (shear c) '' Set.range s := by
+  have hr : rows X Y = (shear c) '' range s := by
     ext z
     constructor
     · rintro ⟨⟨i,j⟩,rfl⟩
       exact ⟨_,⟨(i,j),rfl⟩,Prod.ext rfl (allrows i j)⟩
     · rintro ⟨_,⟨⟨i,j⟩,rfl⟩,rfl⟩
       exact ⟨(i,j),Prod.ext rfl (allrows i j).symm⟩
-  have hY : Function.RightInverse Y (red p) := by
+  have hY : RightInverse Y (red p) := by
     intro j
     change red p ((s (0,j)).2 - c*(s (0,j)).1) = j
     rw [map_sub,map_mul,sy,hc,zero_mul,sub_zero]
@@ -1096,8 +1029,6 @@ theorem constant_horizontal (s : ZMod p × ZMod p → ZMod (p^2) × ZMod (p^2))
   exact h
 
 end SquarePlaneCyclic
-
-/-! Leshner's projection theorem in the original coordinates of any section. -/
 
 namespace SquarePlaneLabels
 open scoped Pointwise
@@ -1124,7 +1055,7 @@ def detMap {K : Type*} [CommRing K] (w : K × K) : K × K →+ K where
   map_zero' := by simp [determinant]
   map_add' a b := by simp [determinant]; ring
 
-theorem collinear_direction (s : V p → G p) (hs : Function.RightInverse s (down p))
+theorem collinear_direction (s : V p → G p) (hs : IsSection s)
     (u w : V p) (hw : w ≠ 0)
     (line : ∀ x, determinant w (label s hs u x) = 0) :
     ∀ x, determinant u (label s hs u x) = 0 := by
@@ -1145,10 +1076,10 @@ theorem exists_second_column (u : V p) (hu : u ≠ 0) : ∃ v : V p, determinant
     simpa [determinant] using hy
   · exact ⟨(0,1),by simpa [determinant] using h⟩
 
-theorem collinear_bound (s : V p → G p) (hs : Function.RightInverse s (down p))
+theorem collinear_bound (s : V p → G p) (hs : IsSection s)
     (u : V p) (hu : u ≠ 0) (w : V p) (hw : w ≠ 0)
     (line : ∀ x, determinant w (label s hs u x) = 0) :
-    (2*p-1)^2 ≤ (Set.range s - Set.range s).ncard := by
+    (2*p-1)^2 ≤ (range s - range s).ncard := by
   obtain ⟨v,hv⟩ := exists_second_column u hu
   have hi := columns_inj_of_det hv
   let f := rebase s u v hi
@@ -1168,7 +1099,7 @@ theorem collinear_bound (s : V p → G p) (hs : Function.RightInverse s (down p)
       linear_combination h
     exact (mul_eq_zero.mp prod).resolve_right hv
   have transverse (i j : ZMod p) : (f (i+1,j)).2 - (f (i,j)).2 = (edge f (1,0) 0).2 := by
-    have he := congrArg Prod.snd (label_spec f hf (1,0) (i,j))
+    have he := congrArg snd (label_spec f hf (1,0) (i,j))
     change timesP p (label f hf (1,0) (i,j)).2 = (edge f (1,0) (i,j)).2 - _ at he
     rw [hy, map_zero] at he
     simpa [edge] using sub_eq_zero.mp he.symm
@@ -1179,20 +1110,16 @@ theorem collinear_bound (s : V p → G p) (hs : Function.RightInverse s (down p)
 
 end SquarePlaneLabels
 
-/-! The standard box is due to Barcau, Paşol and Ţurcaş. The Lean box,
-fiber count and compensation below are reused from ZedingZhang, merged
-Left to Solve reduction arxiv-2606.27961.R1 (PR 8755). -/
-
 namespace SquarePlaneUpstream
 open OMA.S_arxiv_2606_27961
 open scoped Pointwise BigOperators
 
 lemma box (p : ℕ) [NeZero p] (hp : 2 ≤ p) :
-    ∃ T : Set (Plane (p^2)), Set.BijOn (reduce p) T Set.univ ∧
+    ∃ T : Set (Plane (p^2)), BijOn (reduce p) T Set.univ ∧
       (T-T).ncard = (2*p-1)^2 := by
   classical
   let lift (x : ZMod p) : ZMod (p^2) := x.val
-  let A := Set.range lift
+  let A := range lift
   have hpp : p ≤ p^2 := by nlinarith
   have hw : 2*p-1 ≤ p^2 := by
     have : 2*p ≤ p^2 := by nlinarith
@@ -1200,7 +1127,7 @@ lemma box (p : ℕ) [NeZero p] (hp : 2 ≤ p) :
   have inv (x : ZMod p) : ((lift x).val : ZMod p) = x := by
     dsimp [lift]
     rw [ZMod.val_natCast_of_lt (x.val_lt.trans_le hpp), ZMod.natCast_zmod_val]
-  have hb : Set.BijOn (fun z : ZMod (p^2) => (z.val : ZMod p)) A Set.univ := by
+  have hb : BijOn (fun z : ZMod (p^2) => (z.val : ZMod p)) A Set.univ := by
     refine ⟨fun _ _ => Set.mem_univ _, ?_, ?_⟩
     · rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ he
       exact congrArg lift ((inv x).symm.trans (he.trans (inv y)))
@@ -1233,7 +1160,7 @@ lemma box (p : ℕ) [NeZero p] (hp : 2 ≤ p) :
       · have hd : i-(p-1) < p := by omega
         refine ⟨_, hm _ hd, _, hm 0 (by omega), ?_⟩
         simp [shift, Nat.cast_sub (show p-1 ≤ i by omega)]
-  have inj : Set.InjOn shift (I : Set ℕ) := by
+  have inj : InjOn shift (I : Set ℕ) := by
     intro i hi j hj he
     have hh : (i : ZMod (p^2)) = j := by simpa only [shift, sub_left_inj] using he
     have := congrArg ZMod.val hh
@@ -1253,15 +1180,15 @@ lemma reduce_sub (p : ℕ) [NeZero p] (a b : Plane (p^2)) :
       (ZMod.cast_sub (R := ZMod p) hd a.2 b.2))
 
 lemma fiber_count (p : ℕ) [NeZero p] (s : Plane p → Plane (p^2))
-    (hs : Function.RightInverse s (reduce p)) :
-    (Set.range s - Set.range s).ncard =
-      ∑ u, (Set.range (fun x : Plane p => s (x+u) - s x)).ncard := by
+    (hs : RightInverse s (reduce p)) :
+    (range s - range s).ncard =
+      ∑ u, (range (fun x : Plane p => s (x+u) - s x)).ncard := by
   classical
-  let D := (Set.range s - Set.range s).toFinset
+  let D := (range s - range s).toFinset
   have hf (u : Plane p) : D.filter (fun t => reduce p t = u) =
-      (Set.range (fun x : Plane p => s (x+u) - s x)).toFinset := by
+      (range (fun x : Plane p => s (x+u) - s x)).toFinset := by
     ext t
-    simp only [Finset.mem_filter, D, Set.mem_toFinset, Set.mem_range, Set.mem_sub]
+    simp only [mem_filter, D, mem_toFinset, Set.mem_range, Set.mem_sub]
     constructor
     · rintro ⟨⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, rfl⟩, he⟩
       rw [reduce_sub, hs a, hs b] at he
@@ -1271,7 +1198,7 @@ lemma fiber_count (p : ℕ) [NeZero p] (s : Plane p → Plane (p^2))
       rw [reduce_sub, hs _, hs _]
       abel
   have h := Finset.card_eq_sum_card_fiberwise (f := reduce p) (s := D)
-    (t := Finset.univ) (fun _ _ => Finset.mem_univ _)
+    (t := Finset.univ) (fun _ _ => mem_univ _)
   simpa only [hf, D, ← Set.ncard_eq_toFinset_card'] using h
 
 lemma compensation (p : ℕ) [NeZero p] (hp : 2 ≤ p) (c : Plane p → ℕ) (hz : c 0 = 1)
@@ -1285,29 +1212,20 @@ lemma compensation (p : ℕ) [NeZero p] (hp : 2 ≤ p) (c : Plane p → ℕ) (hz
     rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl (fun u _ => by omega)
   have hcard : U.card = p*p-1 := by simp [U,Plane,Fintype.card_prod,ZMod.card]
-  have tot := Finset.sum_erase_add (Finset.univ : Finset (Plane p)) c (Finset.mem_univ 0)
+  have tot := Finset.sum_erase_add (Finset.univ : Finset (Plane p)) c (mem_univ 0)
   change (∑ u ∈ U, c u) + c 0 = _ at tot
   change (∑ u ∈ U, (4-c u)) ≤ 4*(p-1) + ∑ u ∈ U, (c u-4) at h
-  simp only [Finset.sum_const, nsmul_eq_mul, hcard] at bal
+  simp only [sum_const, nsmul_eq_mul, hcard] at bal
   have pp : 1 ≤ p*p := by nlinarith
   have sq : (2*p-1)^2 + 4*(p-1) = (p*p-1)*4 + 1 := by
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hp
-    simp only [Nat.mul_add]
-    have e : 2*2+2*k-1 = 3+2*k := by omega
-    have f : 2+k-1 = 1+k := by omega
-    have g : (2+k)*2+(2+k)*k-1 = 3+4*k+k*k := by
-      have := Nat.zero_le (k*k)
-      nlinarith [Nat.sub_add_cancel (show 1 ≤ (2+k)*2+(2+k)*k by omega)]
-    rw [e,f,g]
+    zify [show 1 ≤ 2*p by omega, show 1 ≤ p by omega, pp]
     ring
   rw [hz] at tot
   change (∑ u ∈ U, c u) + (∑ u ∈ U, (4-c u)) =
     (p*p-1)*4 + ∑ u ∈ U, (c u-4) at bal
-  have bound : (2*p-1)^2 + 4*(p-1) ≤ (∑ u, c u) + 4*(p-1) := by
-    rw [sq, ← tot]
-    omega
-  exact Nat.le_of_add_le_add_right bound
-
+  apply Nat.le_of_add_le_add_right (b := 4*(p-1))
+  rw [sq, ← tot]
+  omega
 
 end SquarePlaneUpstream
 
@@ -1322,33 +1240,33 @@ theorem upstream_down (x : G p) : reduce p x = down p x := by
   rw [← ZMod.natCast_zmod_val x.1, ← ZMod.natCast_zmod_val x.2]
   simp [red,ZMod.castHom_apply]
 
-theorem label_edge_ncard (s : V p → G p) (hs : Function.RightInverse s (down p)) (u : V p) :
-    (Set.range (label s hs u)).ncard = (Set.range (edge s u)).ncard := by
+theorem label_edge_ncard (s : V p → G p) (hs : IsSection s) (u : V p) :
+    (range (label s hs u)).ncard = (range (edge s u)).ncard := by
   let f (z : V p) := embed p z + edge s u 0
-  have hi : Function.Injective f := fun _ _ h => embed_inj (add_right_cancel h)
-  have eq : f '' Set.range (label s hs u) = Set.range (edge s u) := by
+  have hi : Injective f := fun _ _ h => embed_inj (add_right_cancel h)
+  have eq : f '' range (label s hs u) = range (edge s u) := by
     rw [← Set.range_comp]
     congr 1
     funext x
     simp [f,label_spec]
   rw [← eq,hi.injOn.ncard_image]
 
-theorem label_count (s : V p → G p) (hs : Function.RightInverse s (down p)) :
-    (Set.range s-Set.range s).ncard = ∑ u, (Set.range (label s hs u)).ncard := by
-  have ht : Function.RightInverse s (reduce p) := fun x => (upstream_down _).trans (hs x)
+theorem label_count (s : V p → G p) (hs : IsSection s) :
+    (range s-range s).ncard = ∑ u, (range (label s hs u)).ncard := by
+  have ht : RightInverse s (reduce p) := fun x => (upstream_down _).trans (hs x)
   rw [SquarePlaneUpstream.fiber_count p s ht]
   exact Finset.sum_congr rfl (fun u _ => (label_edge_ncard s hs u).symm)
 
-theorem strict_spans (s : V p → G p) (hs : Function.RightInverse s (down p))
-    (strict : (Set.range s - Set.range s).ncard < (2*p-1)^2) (u : V p) (hu : u ≠ 0) :
+theorem strict_spans (s : V p → G p) (hs : IsSection s)
+    (strict : (range s - range s).ncard < (2*p-1)^2) (u : V p) (hu : u ≠ 0) :
     ∀ w : V p, w ≠ 0 → ∃ x, determinant w (label s hs u x) ≠ 0 := by
   intro w hw
   by_contra! line
   exact strict.not_ge (collinear_bound s hs u hu w hw line)
 
-theorem strict_min_three (s : V p → G p) (hs : Function.RightInverse s (down p))
-    (strict : (Set.range s - Set.range s).ncard < (2*p-1)^2) (u : V p) (hu : u ≠ 0) :
-    3 ≤ (Set.range (label s hs u)).ncard := by
+theorem strict_min_three (s : V p → G p) (hs : IsSection s)
+    (strict : (range s - range s).ncard < (2*p-1)^2) (u : V p) (hu : u ≠ 0) :
+    3 ≤ (range (label s hs u)).ncard := by
   have spans := strict_spans s hs strict u hu
   obtain ⟨a,ha⟩ := spans (1,0) (by simp)
   let A := label s hs u a
@@ -1361,15 +1279,13 @@ theorem strict_min_three (s : V p → G p) (hs : Function.RightInverse s (down p
   have hc : ({0,A,B} : Set (V p)).ncard = 3 := Set.ncard_eq_three.mpr
     ⟨0,A,B,hA.symm,hB.symm,hab,rfl⟩
   rw [← hc]
-  apply Set.ncard_le_ncard _ (Set.finite_range _)
+  apply ncard_le_ncard _ (finite_range _)
   intro x hx
   rcases hx with h|h|h
   · exact ⟨0,(label_zero s hs u).trans h.symm⟩
   · exact ⟨a,h.symm⟩
   · exact ⟨b,h.symm⟩
 
-/-- Pack pairwise nonparallel vectors greedily, charging at most p−1 points
-for each parallel class removed. -/
 theorem select_directions (n : ℕ) (W : Finset (V p)) (nz : ∀ x ∈ W, x ≠ 0)
     (large : n*(p-1) < W.card) :
     ∃ f : Fin (n+1) → V p, (∀ i, f i ∈ W) ∧
@@ -1377,44 +1293,44 @@ theorem select_directions (n : ℕ) (W : Finset (V p)) (nz : ∀ x ∈ W, x ≠ 
   classical
   induction n generalizing W with
   | zero =>
-    obtain ⟨u,hu⟩ := Finset.card_pos.mp (by simpa using large)
+    obtain ⟨u,hu⟩ := card_pos.mp (by simpa using large)
     exact ⟨fun _ => u,fun _ => hu,fun i j hij => (hij (Fin.ext (by omega))).elim⟩
   | succ n ih =>
-    obtain ⟨u,hu⟩ := Finset.card_pos.mp (Nat.zero_le _ |>.trans_lt large)
+    obtain ⟨u,hu⟩ := card_pos.mp (Nat.zero_le _ |>.trans_lt large)
     let S := W.filter (fun x => determinant u x = 0)
     let T := W.filter (fun x => determinant u x ≠ 0)
     have hs : S ⊆ ((Finset.univ : Finset (ZMod p)).erase 0).image (fun a => a • u) := by
       intro x hx
-      obtain ⟨hxw,hd⟩ := Finset.mem_filter.mp hx
+      obtain ⟨hxw,hd⟩ := mem_filter.mp hx
       obtain ⟨t,he⟩ := scalar_of_det_zero (nz u hu) hd
-      apply Finset.mem_image.mpr
-      refine ⟨t,Finset.mem_erase.mpr ⟨?_,Finset.mem_univ _⟩,he.symm⟩
+      apply mem_image.mpr
+      refine ⟨t,mem_erase.mpr ⟨?_,mem_univ _⟩,he.symm⟩
       intro ht
       exact nz x hxw (by simpa [ht] using he)
-    have bound := (Finset.card_le_card hs).trans Finset.card_image_le
+    have bound := (card_le_card hs).trans Finset.card_image_le
     simp [Finset.card_erase_of_mem,ZMod.card] at bound
     have hsplit : S.card + T.card = W.card := Finset.card_filter_add_card_filter_not _
     have ht : n*(p-1) < T.card := by rw [Nat.succ_mul] at large; omega
-    obtain ⟨g, hg, hpair⟩ := ih T (fun x hx => nz x (Finset.mem_filter.mp hx).1) ht
+    obtain ⟨g, hg, hpair⟩ := ih T (fun x hx => nz x (mem_filter.mp hx).1) ht
     refine ⟨Fin.cons u g, ?_, ?_⟩
-    · exact Fin.cases hu (fun i => (Finset.mem_filter.mp (hg i)).1)
+    · exact Fin.cases hu (fun i => (mem_filter.mp (hg i)).1)
     · intro i j
       refine Fin.cases ?_ (fun a => ?_) i <;> refine Fin.cases ?_ (fun b => ?_) j
       · simp
-      · exact fun _ => (Finset.mem_filter.mp (hg b)).2
+      · exact fun _ => (mem_filter.mp (hg b)).2
       · intro _ h
-        apply (Finset.mem_filter.mp (hg a)).2
+        apply (mem_filter.mp (hg a)).2
         change determinant (g a) u = 0 at h
         unfold determinant at h ⊢
         linear_combination -h
       · exact fun h => hpair a b (fun he => h (congrArg Fin.succ he))
 
-theorem five_triangles (s : V p → G p) (hs : Function.RightInverse s (down p))
-    (strict : (Set.range s - Set.range s).ncard < (2*p-1)^2) :
-    ∃ f : Fin 5 → V p, (∀ i, f i ≠ 0 ∧ (Set.range (label s hs (f i))).ncard = 3) ∧
+theorem five_triangles (s : V p → G p) (hs : IsSection s)
+    (strict : (range s - range s).ncard < (2*p-1)^2) :
+    ∃ f : Fin 5 → V p, (∀ i, f i ≠ 0 ∧ (range (label s hs (f i))).ncard = 3) ∧
       ∀ i j, i ≠ j → determinant (f i) (f j) ≠ 0 := by
   classical
-  let c (u : V p) := (Set.range (label s hs u)).ncard
+  let c (u : V p) := (range (label s hs u)).ncard
   let U := (Finset.univ : Finset (V p)).erase 0
   let W := U.filter (fun u => c u = 3)
   have hsize : 4*(p-1) < W.card := by
@@ -1422,7 +1338,7 @@ theorem five_triangles (s : V p → G p) (hs : Function.RightInverse s (down p))
     apply strict.not_ge
     rw [label_count s hs]
     apply SquarePlaneUpstream.compensation p (Fact.out : Nat.Prime p).two_le c
-    · rw [show c 0 = (Set.range (edge s 0)).ncard from label_edge_ncard s hs 0]
+    · rw [show c 0 = (range (edge s 0)).ncard from label_edge_ncard s hs 0]
       simp [edge]
     · change (∑ u ∈ U, (4-c u)) ≤ _
       have eq : (∑ u ∈ U, (4-c u)) = W.card := by
@@ -1430,14 +1346,14 @@ theorem five_triangles (s : V p → G p) (hs : Function.RightInverse s (down p))
         rw [Finset.card_filter]
         apply Finset.sum_congr rfl
         intro u hu
-        have hm := strict_min_three s hs strict u (Finset.mem_erase.mp hu).1
+        have hm := strict_min_three s hs strict u (mem_erase.mp hu).1
         change 3 ≤ c u at hm
         split_ifs <;> omega
       omega
   obtain ⟨f,hf,hi⟩ := select_directions 4 W (fun x hx =>
-    (Finset.mem_erase.mp (Finset.mem_filter.mp hx).1).1) hsize
-  exact ⟨f,fun i => ⟨(Finset.mem_erase.mp (Finset.mem_filter.mp (hf i)).1).1,
-    (Finset.mem_filter.mp (hf i)).2⟩,hi⟩
+    (mem_erase.mp (mem_filter.mp hx).1).1) hsize
+  exact ⟨f,fun i => ⟨(mem_erase.mp (mem_filter.mp (hf i)).1).1,
+    (mem_filter.mp (hf i)).2⟩,hi⟩
 
 end SquarePlaneLabels
 
@@ -1445,23 +1361,23 @@ namespace SquarePlaneLabels
 open scoped Pointwise
 variable {p : ℕ} [Fact p.Prime]
 
-theorem strict_prime_ge_five (s : V p → G p) (hs : Function.RightInverse s (down p)) (ho : Odd p)
-    (strict : (Set.range s - Set.range s).ncard < (2*p-1)^2) : 5 ≤ p := by
+theorem strict_prime_ge_five (s : V p → G p) (hs : IsSection s) (ho : Odd p)
+    (strict : (range s - range s).ncard < (2*p-1)^2) : 5 ≤ p := by
   by_contra! hp
   have hp3 : p = 3 := by obtain ⟨k,hk⟩ := ho; have := (Fact.out : Nat.Prime p).two_le; omega
   subst p
   rw [label_count s hs] at strict
   let U := (Finset.univ : Finset (V 3)).erase 0
-  have lc : ∀ u ∈ U, 3 ≤ (Set.range (label s hs u)).ncard :=
-    fun u hu => strict_min_three s hs (by rwa [label_count s hs]) u (Finset.mem_erase.mp hu).1
+  have lc : ∀ u ∈ U, 3 ≤ (range (label s hs u)).ncard :=
+    fun u hu => strict_min_three s hs (by rwa [label_count s hs]) u (mem_erase.mp hu).1
   have lo := Finset.sum_le_sum lc
   have hU : U.card = 8 := by simp [U,V,Fintype.card_prod,ZMod.card]
-  have h0 : 0 < (Set.range (label s hs 0)).ncard :=
-    (Set.ncard_pos (Set.finite_range _)).mpr (Set.range_nonempty _)
+  have h0 : 0 < (range (label s hs 0)).ncard :=
+    (Set.ncard_pos (finite_range _)).mpr (Set.range_nonempty _)
   have total := Finset.sum_erase_add (Finset.univ : Finset (V 3))
-    (fun u => (Set.range (label s hs u)).ncard) (Finset.mem_univ 0)
+    (fun u => (range (label s hs u)).ncard) (mem_univ 0)
   change (∑ u ∈ U, _) + _ = _ at total
-  norm_num [Finset.sum_const,hU,nsmul_eq_mul] at lo
+  norm_num [sum_const,hU,nsmul_eq_mul] at lo
   omega
 
 end SquarePlaneLabels
@@ -1493,12 +1409,6 @@ theorem unsigned_eq {A : Type*} [AddCommGroup A] [DecidableEq A] (a b : A) :
 def TriangleData.chords (T : TriangleData p) : Finset (Finset (V p)) :=
   {unsigned T.a, unsigned T.b, unsigned (T.b-T.a)}
 
-theorem TriangleData.det_ne_rev (T : TriangleData p) : determinant T.b T.a ≠ 0 := by
-  intro h
-  apply T.indep
-  unfold determinant at h ⊢
-  linear_combination -h
-
 theorem TriangleData.chords_size (T : TriangleData p) : T.chords.card = 3 := by
   have h := T.indep
   have a : unsigned T.a ≠ unsigned T.b := by
@@ -1508,7 +1418,7 @@ theorem TriangleData.chords_size (T : TriangleData p) : T.chords.card = 3 := by
   have b : unsigned T.b ≠ unsigned (T.b-T.a) := by
     intro eq
     rcases (unsigned_eq _ _).mp eq with eq|eq <;>
-      have x := congrArg Prod.fst eq <;> have y := congrArg Prod.snd eq <;>
+      have x := congrArg fst eq <;> have y := congrArg snd eq <;>
       simp only [Prod.fst_neg,Prod.fst_sub,Prod.snd_neg,Prod.snd_sub] at x y <;>
       apply h <;> unfold determinant <;>
       first | linear_combination (norm := ring1) T.b.2*x-T.b.1*y |
@@ -1516,7 +1426,7 @@ theorem TriangleData.chords_size (T : TriangleData p) : T.chords.card = 3 := by
   have c : unsigned T.a ≠ unsigned (T.b-T.a) := by
     intro eq
     rcases (unsigned_eq _ _).mp eq with eq|eq <;>
-      have x := congrArg Prod.fst eq <;> have y := congrArg Prod.snd eq <;>
+      have x := congrArg fst eq <;> have y := congrArg snd eq <;>
       simp only [Prod.fst_neg,Prod.fst_sub,Prod.snd_neg,Prod.snd_sub] at x y <;>
       apply h <;> unfold determinant <;>
       first | linear_combination (norm := ring1) T.a.2*x-T.a.1*y |
@@ -1527,9 +1437,9 @@ theorem TriangleData.chord_on {T : TriangleData p} {w : V p}
     (h : unsigned w ∈ T.chords) :
     ∃ t z, T.points = triangle t w z ∧
       (determinant w z = determinant T.a T.b ∨ determinant w z = -determinant T.a T.b) := by
-  simp only [TriangleData.chords,Finset.mem_insert,Finset.mem_singleton,unsigned_eq] at h
+  simp only [TriangleData.chords,mem_insert,mem_singleton,unsigned_eq] at h
   have perm (a b c : V p) : ({a,b,c} : Set (V p)) = {a,c,b} := by
-    ext x; simp only [Set.mem_insert_iff,Set.mem_singleton_iff]; tauto
+    ext x; simp only [mem_insert_iff,mem_singleton_iff]; tauto
   rcases h with (rfl|rfl)|(rfl|rfl)|(rfl|rfl)
   · exact ⟨T.t,T.b,rfl,Or.inl rfl⟩
   · refine ⟨T.t+T.a,T.b-T.a,?_,Or.inr ?_⟩
@@ -1550,15 +1460,15 @@ theorem TriangleData.chord_on {T : TriangleData p} {w : V p}
         or_assoc,or_comm,or_left_comm]
     · simp [determinant]; ring
 
-theorem realize_triangle (s : V p → G p) (hs : Function.RightInverse s (down p))
-    (strict : (Set.range s-Set.range s).ncard < (2*p-1)^2) (u : V p) (hu : u ≠ 0)
-    (three : (Set.range (label s hs u)).ncard = 3) :
-    ∃ T : TriangleData p, T.points = Set.range (label s hs u) := by
+theorem realize_triangle (s : V p → G p) (hs : IsSection s)
+    (strict : (range s - range s).ncard < (2*p-1)^2) (u : V p) (hu : u ≠ 0)
+    (three : (range (label s hs u)).ncard = 3) :
+    ∃ T : TriangleData p, T.points = range (label s hs u) := by
   obtain ⟨x,y,z,hxy,hxz,hyz,H⟩ := Set.ncard_eq_three.mp three
   let a := y-x
   let b := z-x
   have ha : a ≠ 0 := sub_ne_zero.mpr hxy.symm
-  have heq : Set.range (label s hs u) = triangle x a b := by
+  have heq : range (label s hs u) = triangle x a b := by
     rw [H]; simp [triangle,a,b]
   have indep : determinant a b ≠ 0 := by
     intro h
@@ -1572,7 +1482,7 @@ theorem realize_triangle (s : V p → G p) (hs : Function.RightInverse s (down p
     have hz := inLine _ zeroin
     rw [map_zero] at hz
     obtain ⟨t,ht⟩ := strict_spans s hs strict u hu a ha
-    exact ht ((inLine _ (heq ▸ Set.mem_range_self t)).trans hz.symm)
+    exact ht ((inLine _ (heq ▸ mem_range_self t)).trans hz.symm)
   exact ⟨⟨x,a,b,indep⟩,heq.symm⟩
 
 end SquarePlaneLabels
@@ -1585,8 +1495,8 @@ theorem unsigned_neg (w : V p) : unsigned (-w) = unsigned w := (unsigned_eq _ _)
 theorem TriangleData.chord_of_diff (T : TriangleData p) {x y : V p}
     (hx : x ∈ T.points) (hy : y ∈ T.points) (hne : x-y ≠ 0) :
     unsigned (x-y) ∈ T.chords := by
-  simp only [TriangleData.points,triangle,Set.mem_insert_iff,Set.mem_singleton_iff] at hx hy
-  simp only [TriangleData.chords,Finset.mem_insert,Finset.mem_singleton,unsigned_eq]
+  simp only [TriangleData.points,triangle,mem_insert_iff,mem_singleton_iff] at hx hy
+  simp only [TriangleData.chords,mem_insert,mem_singleton,unsigned_eq]
   rcases hx with rfl|rfl|rfl <;> rcases hy with rfl|rfl|rfl <;>
     first | exact (hne (sub_self _)).elim | solve | abel | left; left; abel1 |
       left; right; abel1 | right; left; left; abel1 | right; left; right; abel1 |
@@ -1599,8 +1509,8 @@ theorem TriangleData.mem_of_chord {T : TriangleData p} {w : V p}
   exact ⟨t+w,Or.inr (Or.inl rfl), t,Or.inl rfl,add_sub_cancel_left _ _⟩
 
 theorem TriangleData.shared_flat {A : Type*} [AddCommGroup A] (s : V p → G p)
-    (hs : Function.RightInverse s (down p)) (u v : V p) (T U : TriangleData p)
-    (ht : Set.range (label s hs u) = T.points) (hu : Set.range (label s hs v) = U.points)
+    (hs : IsSection s) (u v : V p) (T U : TriangleData p)
+    (ht : range (label s hs u) = T.points) (hu : range (label s hs v) = U.points)
     (π : V p →+ A) (kill : ∀ w, unsigned w ∈ T.chords → unsigned w ∈ U.chords → π w = 0) :
     ∀ x, π (label s hs u (x+v)) = π (label s hs u x) := by
   intro x
@@ -1609,17 +1519,14 @@ theorem TriangleData.shared_flat {A : Type*} [AddCommGroup A] (s : V p → G p)
   by_cases h : label s hs u (x+v) - label s hs u x = 0
   · rw [h,map_zero]
   apply kill
-  · exact T.chord_of_diff (ht ▸ Set.mem_range_self _) (ht ▸ Set.mem_range_self _) h
+  · exact T.chord_of_diff (ht ▸ mem_range_self _) (ht ▸ mem_range_self _) h
   · rw [label_curl s hs u v x] at h ⊢
-    exact U.chord_of_diff (hu ▸ Set.mem_range_self _) (hu ▸ Set.mem_range_self _) h
+    exact U.chord_of_diff (hu ▸ mem_range_self _) (hu ▸ mem_range_self _) h
 
 end SquarePlaneLabels
 
-/-! Incidence counting in the last step of the triangular direction argument. -/
-
 namespace SquarePlaneChordIncidence
 
-/-- Among five three-element chord sets meeting pairwise, three share a chord. -/
 theorem common_in_three {A : Type*} [DecidableEq A] (c : Fin 5 → Finset A)
     (size : ∀ i, (c i).card = 3)
     (meet : ∀ i j, i ≠ j → ∃ w, w ∈ c i ∧ w ∈ c j) :
@@ -1627,9 +1534,9 @@ theorem common_in_three {A : Type*} [DecidableEq A] (c : Fin 5 → Finset A)
   classical
   have hits (i : Fin 4) := meet 0 i.succ (Fin.succ_ne_zero i).symm
   choose f hf hg using hits
-  have repeatHit : ¬Function.Injective f := by
+  have repeatHit : ¬Injective f := by
     intro hi
-    have hc := Finset.card_le_card_of_injOn f
+    have hc := card_le_card_of_injOn f
       (s := (Finset.univ : Finset (Fin 4))) (t := c 0) (fun i _ => hf i) hi.injOn
     simp [size] at hc
   obtain ⟨i,j,he,hne⟩ := Function.not_injective_iff.mp repeatHit
@@ -1644,15 +1551,13 @@ theorem meeting_starts (w a b : G)
     (hm : ∃ x, x ∈ unitEdge w a ∧ x ∈ unitEdge w b) :
     a = b ∨ a = b+w ∨ a = b-w := by
   obtain ⟨x,hx,hy⟩ := hm
-  simp only [unitEdge,Finset.mem_insert,Finset.mem_singleton] at hx hy
+  simp only [unitEdge,mem_insert,mem_singleton] at hx hy
   rcases hx with rfl|rfl <;> rcases hy with h|h
   · exact Or.inl h
   · exact Or.inr (Or.inl h)
   · exact Or.inr (Or.inr (eq_sub_of_add_eq h))
   · exact Or.inl (add_right_cancel h)
 
-/-- Three pairwise intersecting edges of a cycle with step w cannot all be
-distinct when w and 3w are nonzero. -/
 theorem cycle_no_three (w a b c : G) (hw : w ≠ 0) (h3 : 3 • w ≠ 0)
     (hab : ∃ x, x ∈ unitEdge w a ∧ x ∈ unitEdge w b)
     (hac : ∃ x, x ∈ unitEdge w a ∧ x ∈ unitEdge w c)
@@ -1685,11 +1590,11 @@ theorem TriangleData.chord_ne_zero (T : TriangleData p) {w : V p} (h : unsigned 
 
 theorem TriangleData.chord_repr (T : TriangleData p) {c : Finset (V p)} (hc : c ∈ T.chords) :
     ∃ w, c = unsigned w := by
-  rcases Finset.mem_insert.mp hc with h|hh
+  rcases mem_insert.mp hc with h|hh
   · exact ⟨_,h⟩
-  rcases Finset.mem_insert.mp hh with h|h
+  rcases mem_insert.mp hh with h|h
   · exact ⟨_,h⟩
-  · exact ⟨_,Finset.mem_singleton.mp h⟩
+  · exact ⟨_,mem_singleton.mp h⟩
 
 theorem TriangleData.chords_of_points {T U : TriangleData p} (h : T.points = U.points) :
     T.chords = U.chords := by
@@ -1719,7 +1624,7 @@ theorem common_det_of_two (T U : TriangleData p) {w : V p} (hw : unsigned w ∈ 
     have hn : determinant w z ≠ 0 := by rcases hz with h|h <;> simp [h,A.indep]
     have detz := (unsigned_eq _ _).mpr hz
     rw [← detz]
-    rw [A.chords_of_base pts hn,Finset.mem_insert,Finset.mem_insert,Finset.mem_singleton] at h₂
+    rw [A.chords_of_base pts hn,mem_insert,mem_insert,mem_singleton] at h₂
     rcases h₂ with h|h|h
     · exact (cw h).elim
     · rcases (unsigned_eq _ _).mp h with h|h
@@ -1758,11 +1663,11 @@ theorem edge_meet_of_chord {T U : TriangleData p} {w a b : V p} {D : ZMod p}
   obtain ⟨c,ct,cu,cw⟩ := extra
   have get (T : TriangleData p) (a : V p) (h : Oriented T w D a) (hc : c ∈ T.chords) :
       ∃ x ∈ unitEdge w a, c = unsigned x ∧ detMap w x = D := by
-    rw [h.chords,Finset.mem_insert,Finset.mem_insert,Finset.mem_singleton] at hc
+    rw [h.chords,mem_insert,mem_insert,mem_singleton] at hc
     rcases hc with e|e|e
     · exact (cw e).elim
     · exact ⟨a,Finset.mem_insert_self _ _,e,h.det⟩
-    · refine ⟨a+w,Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton_self _)),e,?_⟩
+    · refine ⟨a+w,mem_insert.mpr (Or.inr (Finset.mem_singleton_self _)),e,?_⟩
       rw [map_add,show detMap w a = D from h.det,show detMap w w = 0 from square_det_self w,add_zero]
   obtain ⟨x,hx,ex,dx⟩ := get T a ha ct
   obtain ⟨y,hy,ey,dy⟩ := get U b hb cu
@@ -1773,13 +1678,10 @@ theorem edge_meet_of_chord {T U : TriangleData p} {w a b : V p} {D : ZMod p}
 
 end SquarePlaneLabels
 
-/-! Window images of the projected edge words in the one-shared-chord case. -/
-
 namespace SquarePlaneMixedWindows
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- Invariance under any nonzero shift on the prime cycle forces constancy. -/
 theorem eq_const_of_shift {A : Type*} (f : ZMod p → A) {k : ZMod p} (hk : k ≠ 0)
     (hf : ∀ x, f (x+k) = f x) (x y : ZMod p) : f x = f y := by
   have orbit (n : ℕ) : f (x + n*k) = f x := by
@@ -1801,13 +1703,11 @@ theorem window_shift (f : ZMod p → A) (k : ℕ) (x : ZMod p) :
   induction k with
   | zero => simp [window]
   | succ k ih =>
-    simp only [window, Finset.sum_range_succ] at ih ⊢
+    simp only [window, sum_range_succ] at ih ⊢
     rw [Nat.cast_succ, show x+(k+1) = x+1+k by ring]
     abel_nf at ih ⊢
     grind
 
-/-- The original spacing occurs as an actual difference in every nontrivial
-window image, with either sign reoriented to the prescribed spacing. -/
 theorem window_pair (f : ZMod p → A) (b d : A)
     (binary : ∀ x, f x = b ∨ f x = b+d)
     (varies : ∃ x y, f x ≠ f y) (k : ℕ) (hk : (k : ZMod p) ≠ 0) :
@@ -1829,19 +1729,17 @@ theorem window_pair (f : ZMod p → A) (b d : A)
     grind
   · exact False.elim (hx (h₂.trans h₁.symm))
 
-/-- Two independently varying window sums contain the four corners of the
-additive parallelogram determined by their two binary spacings. -/
 theorem mixed_rectangle (f g : ZMod p → A) (b c d e : A)
     (hf : ∀ x, f x = b ∨ f x = b+d) (hg : ∀ x, g x = c ∨ g x = c+e)
     (vf : ∃ x y, f x ≠ f y) (vg : ∃ x y, g x ≠ g y)
     (k l : ℕ) (hk : (k : ZMod p) ≠ 0) (hl : (l : ZMod p) ≠ 0) :
     ∃ a : A, {a, a+d, a+e, a+d+e} ⊆
-      Set.range (fun t : ZMod p × ZMod p => window f k t.1 + window g l t.2) := by
+      range (fun t : ZMod p × ZMod p => window f k t.1 + window g l t.2) := by
   obtain ⟨x,y,hx⟩ := window_pair f b d hf vf k hk
   obtain ⟨u,v,hu⟩ := window_pair g c e hg vg l hl
   refine ⟨window f k x + window g l u, ?_⟩
   intro t ht
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ht
+  simp only [mem_insert_iff, mem_singleton_iff] at ht
   rcases ht with rfl|rfl|rfl|rfl
   · exact ⟨(x,u),rfl⟩
   · exact ⟨(y,u),by dsimp; rw [hx]; abel⟩
@@ -1860,54 +1758,6 @@ def dx (s : ZMod p × ZMod p → A) (i j : ZMod p) : A :=
 def dy (s : ZMod p × ZMod p → A) (i j : ZMod p) : A :=
   s (i,j+1) - s (i,j)
 
-theorem commute (s : ZMod p × ZMod p → A) (i j : ZMod p) :
-    dx s i (j+1) - dx s i j = dy s (i+1) j - dy s i j := by
-  unfold dx dy
-  abel
-
-def displacements (s : ZMod p × ZMod p → A) (k l : ℕ) : Set A :=
-  Set.range (fun t : ZMod p × ZMod p => s (t.1+k,t.2+l) - s t)
-
-/-- If the projected horizontal derivative has zero vertical derivative, the
-same is true with axes exchanged. Every mixed displacement then splits into
-independently variable horizontal and vertical window sums. -/
-theorem displacements_eq (s : ZMod p × ZMod p → A)
-    (h : ∀ i j, dx s i (j+1) = dx s i j) (k l : ℕ) :
-    displacements s k l = Set.range (fun t : ZMod p × ZMod p =>
-      window (fun x => dx s x 0) k t.1 + window (fun y => dy s 0 y) l t.2) := by
-  have cx (i j : ZMod p) : dx s i j = dx s i 0 :=
-    eq_const_of_shift _ one_ne_zero (h i) j 0
-  have cy (i j : ZMod p) : dy s i j = dy s 0 j := by
-    apply eq_const_of_shift (fun i => dy s i j) one_ne_zero _ i 0
-    intro x
-    have e := commute s x j
-    rw [h, sub_self] at e
-    exact sub_eq_zero.mp e.symm
-  have alongX (i j : ZMod p) (n : ℕ) :
-      s (i+n,j) - s (i,j) = window (fun x => dx s x 0) n i := by
-    induction n with
-    | zero => simp [window]
-    | succ n ih =>
-      rw [Nat.cast_succ, ← add_assoc]
-      simp only [window, Finset.sum_range_succ] at ih ⊢
-      rw [← ih, ← cx (i+n) j]
-      unfold dx
-      abel
-  have alongY (i j : ZMod p) (n : ℕ) :
-      s (i,j+n) - s (i,j) = window (fun y => dy s 0 y) n j := by
-    induction n with
-    | zero => simp [window]
-    | succ n ih =>
-      rw [Nat.cast_succ, ← add_assoc]
-      simp only [window, Finset.sum_range_succ] at ih ⊢
-      rw [← ih, ← cy i (j+n)]
-      unfold dy
-      abel
-  apply congrArg Set.range
-  funext t
-  rw [← alongX t.1 t.2 k, ← alongY (t.1+k) t.2 l]
-  abel
-
 theorem four_corners {a d e : A} (hd : d ≠ 0) (he : e ≠ 0)
     (hne : d ≠ e) (hopp : d ≠ -e) : ({a,a+d,a+e,a+d+e} : Set A).ncard = 4 := by
   classical
@@ -1923,33 +1773,14 @@ theorem at_least_three {a d e : A} (hd : d ≠ 0) (he : e ≠ 0)
     have hc : ({a,a+d,a+(d+d)} : Set A).ncard = 3 := by
       simp [Set.ncard_insert_of_notMem, hd, hdouble]
     rw [← hc]
-    apply Set.ncard_le_ncard _ (by simp)
+    apply ncard_le_ncard _ (by simp)
     simp [add_assoc]
   · have hc : ({a,a+d,a+e} : Set A).ncard = 3 := by
       simp [Set.ncard_insert_of_notMem, hd, he, hn]
     rw [← hc]
-    exact Set.ncard_le_ncard (by intro x; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto)
-
-theorem projected_window_bounds [Finite A] (s : ZMod p × ZMod p → A)
-    (h : ∀ i j, dx s i (j+1) = dx s i j) (b c d e : A)
-    (hf : ∀ x, dx s x 0 = b ∨ dx s x 0 = b+d)
-    (hg : ∀ y, dy s 0 y = c ∨ dy s 0 y = c+e)
-    (vf : ∃ x y, dx s x 0 ≠ dx s y 0) (vg : ∃ x y, dy s 0 x ≠ dy s 0 y)
-    (hd : d ≠ 0) (he : e ≠ 0) (hdouble : d+d ≠ 0)
-    (k l : ℕ) (hk : (k : ZMod p) ≠ 0) (hl : (l : ZMod p) ≠ 0) :
-    3 ≤ (displacements s k l).ncard ∧
-    (d ≠ e → d ≠ -e → 4 ≤ (displacements s k l).ncard) := by
-  rw [displacements_eq s h]
-  obtain ⟨a,ha⟩ := mixed_rectangle _ _ b c d e hf hg vf vg k l hk hl
-  have hsize := Set.ncard_le_ncard ha
-  refine ⟨(at_least_three hd he hdouble).trans hsize, ?_⟩
-  intro hn ho
-  simpa only [four_corners hd he hn ho] using hsize
+    exact ncard_le_ncard (by intro x; simp only [mem_insert_iff, mem_singleton_iff]; tauto)
 
 end SquarePlaneMixedWindows
-
-/-! Connecting binary window images in a quotient of the *label* plane to
-the actual displacement labels. The words can have nonzero cycle sums. -/
 
 namespace SquarePlaneLabels
 open SquarePlaneMixedWindows
@@ -1966,16 +1797,16 @@ theorem index_y (u v : V p) (i j : ZMod p) (n : ℕ) :
     indexPoint u v i j + n • v = indexPoint u v i (j+n) := by
   rw [indexPoint,indexPoint,add_smul,Nat.cast_smul_eq_nsmul]; abel
 
-noncomputable def block (s : V p → G p) (hs : Function.RightInverse s (down p)) (u x : V p) (n : ℕ) :
+noncomputable def block (s : V p → G p) (hs : IsSection s) (u x : V p) (n : ℕ) :
     V p := ∑ i ∈ Finset.range n, label s hs u (x+i • u)
 
-theorem embed_block (s : V p → G p) (hs : Function.RightInverse s (down p)) (u x : V p) (n : ℕ) :
+theorem embed_block (s : V p → G p) (hs : IsSection s) (u x : V p) (n : ℕ) :
     embed p (block s hs u x n) = edge s (n • u) x - n • edge s u 0 := by
-  simp only [block,map_sum,label_spec,Finset.sum_sub_distrib,cycle_edges,Finset.sum_const,
+  simp only [block,map_sum,label_spec,Finset.sum_sub_distrib,cycle_edges,sum_const,
     Finset.card_range]
   rfl
 
-theorem mixed_label_formula (s : V p → G p) (hs : Function.RightInverse s (down p))
+theorem mixed_label_formula (s : V p → G p) (hs : IsSection s)
     (u v x : V p) (k l : ℕ) :
     label s hs (k • u+l • v) x =
       (block s hs u x k + block s hs v (x+k • u) l) -
@@ -1986,9 +1817,7 @@ theorem mixed_label_formula (s : V p → G p) (hs : Function.RightInverse s (dow
 
 variable {A : Type*} [AddCommGroup A]
 
-/-- The range over the input grid of mixed projected labels, translated by
-the two window sums at the origin, is the sum of the independent windows. -/
-theorem projected_label_grid (s : V p → G p) (hs : Function.RightInverse s (down p))
+theorem projected_label_grid (s : V p → G p) (hs : IsSection s)
     (u v : V p) (π : V p →+ A)
     (flat : ∀ x, π (label s hs u (x+v)) = π (label s hs u x)) (k l : ℕ) :
     let f := fun i => π (label s hs u (indexPoint u v i 0))
@@ -2029,11 +1858,7 @@ namespace SquarePlaneLabels
 open SquarePlaneMixedWindows
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [AddCommGroup A]
 
-/-- A projected binary pair directly forces the three- and four-value alternatives
-for the actual mixed displacement labels. The fixed path translation is
-removed by an injective translation; exactness of the projected words is never
-assumed. -/
-theorem mixed_label_bounds (s : V p → G p) (hs : Function.RightInverse s (down p))
+theorem mixed_label_bounds (s : V p → G p) (hs : IsSection s)
     (u v : V p) (π : V p →+ A)
     (flat : ∀ x, π (label s hs u (x+v)) = π (label s hs u x)) (b c d e : A)
     (k l : ℕ) (hk : (k : ZMod p) ≠ 0) (hl : (l : ZMod p) ≠ 0) :
@@ -2041,22 +1866,22 @@ theorem mixed_label_bounds (s : V p → G p) (hs : Function.RightInverse s (down
     let g := fun j => π (label s hs v (indexPoint u v 0 j))
     (∀ i, f i = b ∨ f i = b+d) → (∀ j, g j = c ∨ g j = c+e) →
     (∃ x y, f x ≠ f y) → (∃ x y, g x ≠ g y) → d ≠ 0 → e ≠ 0 →
-    let N := (Set.range (fun x => π (label s hs (k • u + l • v) x))).ncard
+    let N := (range (fun x => π (label s hs (k • u + l • v) x))).ncard
     (d+d ≠ 0 → 3 ≤ N) ∧ (d ≠ e → d ≠ -e → 4 ≤ N) := by
   intro f g hf hg vf vg hd he N
   obtain ⟨a,ha⟩ := mixed_rectangle f g b c d e hf hg vf vg k l hk hl
-  let W := Set.range (fun t : ZMod p × ZMod p => window f k t.1 + window g l t.2)
+  let W := range (fun t : ZMod p × ZMod p => window f k t.1 + window g l t.2)
   let C := window f k 0 + window g l 0
-  let L := Set.range (fun x => π (label s hs (k • u+l • v) x))
+  let L := range (fun x => π (label s hs (k • u+l • v) x))
   have subset : W ⊆ (fun z => z+C) '' L := by
     rintro _ ⟨⟨i,j⟩,rfl⟩
-    refine ⟨_, Set.mem_range_self (indexPoint u v i j), ?_⟩
+    refine ⟨_, mem_range_self (indexPoint u v i j), ?_⟩
     change π (label s hs _ _) + C = _
     rw [projected_label_grid s hs u v π flat k l i j]
     exact sub_add_cancel _ _
-  have hi : Function.Injective (fun z : A => z+C) := fun _ _ => add_right_cancel
-  have bound := Set.ncard_le_ncard (ha.trans subset)
-    ((Set.finite_range (fun x => π (label s hs (k • u+l • v) x))).image (fun z => z+C))
+  have hi : Injective (fun z : A => z+C) := fun _ _ => add_right_cancel
+  have bound := ncard_le_ncard (ha.trans subset)
+    ((finite_range (fun x => π (label s hs (k • u+l • v) x))).image (fun z => z+C))
   rw [hi.injOn.ncard_image] at bound
   exact ⟨fun hh => (at_least_three hd he hh).trans bound,
     fun hn ho => (four_corners (a:=a) hd he hn ho) ▸ bound⟩
@@ -2068,39 +1893,36 @@ open SquarePlaneMixedWindows
 open scoped Pointwise
 variable {p : ℕ} [Fact p.Prime]
 
-theorem index_columns (u v : V p) (i j : ZMod p) :
-    indexPoint u v i j = columns u v (i,j) := rfl
-
 theorem range_mixed_windows {A : Type*} [AddCommGroup A]
-    (s : V p → G p) (hs : Function.RightInverse s (down p)) (u v : V p)
+    (s : V p → G p) (hs : IsSection s) (u v : V p)
     (hind : determinant u v ≠ 0) (π : V p →+ A)
     (flat : ∀ x, π (label s hs u (x+v)) = π (label s hs u x)) (k l : ℕ) :
     let f := fun i => π (label s hs u (indexPoint u v i 0))
     let g := fun j => π (label s hs v (indexPoint u v 0 j))
-    let L := Set.range (fun x => π (label s hs (k • u+l • v) x))
+    let L := range (fun x => π (label s hs (k • u+l • v) x))
     L = (fun z => z - (window f k 0 + window g l 0)) ''
-      (Set.range (window f k) + Set.range (window g l)) := by
+      (range (window f k) + range (window g l)) := by
   intro f g L
   have onto := Finite.surjective_of_injective (columns_inj_of_det hind)
   ext z
   constructor
   · rintro ⟨x,rfl⟩
     obtain ⟨⟨i,j⟩,rfl⟩ := onto x
-    refine ⟨_, Set.add_mem_add (Set.mem_range_self i) (Set.mem_range_self j), ?_⟩
+    refine ⟨_, Set.add_mem_add (mem_range_self i) (mem_range_self j), ?_⟩
     exact (projected_label_grid s hs u v π flat k l i j).symm
   · rintro ⟨_,⟨_,⟨i,rfl⟩,_,⟨j,rfl⟩,rfl⟩,rfl⟩
     exact ⟨_,projected_label_grid s hs u v π flat k l i j⟩
 
 theorem same_mix_count {A : Type*} [AddCommGroup A]
-    (s : V p → G p) (hs : Function.RightInverse s (down p)) (u v : V p)
+    (s : V p → G p) (hs : IsSection s) (u v : V p)
     (hind : determinant u v ≠ 0) (π : V p →+ A)
     (flat : ∀ x, π (label s hs u (x+v)) = π (label s hs u x)) (k l : ℕ) :
     let f := fun i => π (label s hs u (indexPoint u v i 0))
     let g := fun j => π (label s hs v (indexPoint u v 0 j))
-    (Set.range (fun x => π (label s hs (k • u+l • v) x))).ncard =
-      (Set.range (window f k) + Set.range (window g l)).ncard := by
+    (range (fun x => π (label s hs (k • u+l • v) x))).ncard =
+      (range (window f k) + range (window g l)).ncard := by
   rw [range_mixed_windows s hs u v hind π flat k l]
-  exact Set.InjOn.ncard_image (fun a _ b _ he => sub_left_inj.mp he)
+  exact InjOn.ncard_image (fun a _ b _ he => sub_left_inj.mp he)
 
 theorem cauchy_plane (A B : Set (V p)) (hA : A.Nonempty) (hB : B.Nonempty) :
     min p (A.ncard+B.ncard-1) ≤ (A+B).ncard := by
@@ -2114,16 +1936,16 @@ theorem cauchy_plane (A B : Set (V p)) (hA : A.Nonempty) (hB : B.Nonempty) :
   have e := (min_le_min_right _ lo).trans h
   simpa only [min_le_iff,Nat.cast_le, ← Set.toFinset_add, ← Set.ncard_eq_toFinset_card'] using e
 
-theorem mixed_full_lower (s : V p → G p) (hs : Function.RightInverse s (down p))
-    (strict : (Set.range s - Set.range s).ncard < (2*p-1)^2)
+theorem mixed_full_lower (s : V p → G p) (hs : IsSection s)
+    (strict : (range s - range s).ncard < (2*p-1)^2)
     (u v : V p) (hind : determinant u v ≠ 0)
     (flat : ∀ x, label s hs u (x+v) = label s hs u x)
     (k l : ℕ) (hk : (k : ZMod p) ≠ 0) (hl : (l : ZMod p) ≠ 0) (hp : 5 ≤ p) :
-    5 ≤ (Set.range (label s hs (k • u+l • v))).ncard := by
+    5 ≤ (range (label s hs (k • u+l • v))).ncard := by
   let f := fun i => label s hs u (indexPoint u v i 0)
   let g := fun j => label s hs v (indexPoint u v 0 j)
-  have counts (m n : ℕ) : (Set.range (label s hs (m • u+n • v))).ncard =
-      (Set.range (window f m) + Set.range (window g n)).ncard :=
+  have counts (m n : ℕ) : (range (label s hs (m • u+n • v))).ncard =
+      (range (window f m) + range (window g n)).ncard :=
     same_mix_count s hs u v hind (AddMonoidHom.id _) flat m n
   have hu : u ≠ 0 := by intro h; simp [h,determinant] at hind
   have hv : v ≠ 0 := by intro h; simp [h,determinant] at hind
@@ -2134,14 +1956,14 @@ theorem mixed_full_lower (s : V p → G p) (hs : Function.RightInverse s (down p
   have h₂ := strict_min_three s hs strict (l • v) (nz _ hv _ hl)
   have c₁ := counts k 0
   have c₂ := counts 0 l
-  have zw (h : ZMod p → V p) : Set.range (window h 0) = (0 : Set (V p)) := by
+  have zw (h : ZMod p → V p) : range (window h 0) = (0 : Set (V p)) := by
     have he : window h 0 = fun _ => 0 := by funext x; simp [window]
     rw [he, Set.range_const]; rfl
   simp only [zero_smul,add_zero,zero_add,zw] at c₁ c₂
-  have A : 3 ≤ (Set.range (window f k)).ncard := c₁ ▸ h₁
-  have B : 3 ≤ (Set.range (window g l)).ncard := c₂ ▸ h₂
+  have A : 3 ≤ (range (window f k)).ncard := c₁ ▸ h₁
+  have B : 3 ≤ (range (window g l)).ncard := c₂ ▸ h₂
   rw [counts]
-  have h := cauchy_plane (Set.range (window f k)) (Set.range (window g l))
+  have h := cauchy_plane (range (window f k)) (range (window g l))
     (Set.range_nonempty _) (Set.range_nonempty _)
   omega
 
@@ -2170,12 +1992,12 @@ theorem mixed_indices {u v w : V p} (uv : determinant u v ≠ 0)
     simp [determinant]; ring
   · simpa only [← Nat.cast_smul_eq_nsmul (ZMod p),ZMod.natCast_zmod_val] using he
 
-theorem chord_intersects (s : V p → G p) (hs : Function.RightInverse s (down p)) (hp : 5 ≤ p)
-    (strict : (Set.range s-Set.range s).ncard < (2*p-1)^2)
+theorem chord_intersects (s : V p → G p) (hs : IsSection s) (hp : 5 ≤ p)
+    (strict : (range s - range s).ncard < (2*p-1)^2)
     (u v w : V p) (uv : determinant u v ≠ 0) (uw : determinant u w ≠ 0)
     (vw : determinant v w ≠ 0) (T U : TriangleData p)
-    (ht : Set.range (label s hs u) = T.points) (hu : Set.range (label s hs v) = U.points)
-    (hw : (Set.range (label s hs w)).ncard = 3) :
+    (ht : range (label s hs u) = T.points) (hu : range (label s hs v) = U.points)
+    (hw : (range (label s hs w)).ncard = 3) :
     ∃ c, c ∈ T.chords ∧ c ∈ U.chords := by
   by_contra! disj
   have flat := TriangleData.shared_flat s hs u v T U ht hu (AddMonoidHom.id _)
@@ -2198,10 +2020,10 @@ theorem TriangleData.projection_pair (T : TriangleData p) {w : V p} (hw : unsign
   rfl
 
 theorem axial_ranges {A : Type*} [AddCommGroup A] (s : V p → G p)
-    (hs : Function.RightInverse s (down p)) (u v : V p) (hind : determinant u v ≠ 0)
+    (hs : IsSection s) (u v : V p) (hind : determinant u v ≠ 0)
     (π : V p →+ A) (flat : ∀ x, π (label s hs u (x+v)) = π (label s hs u x)) :
-    Set.range (fun i => π (label s hs u (indexPoint u v i 0))) = π '' Set.range (label s hs u) ∧
-    Set.range (fun j => π (label s hs v (indexPoint u v 0 j))) = π '' Set.range (label s hs v) := by
+    range (fun i => π (label s hs u (indexPoint u v i 0))) = π '' range (label s hs u) ∧
+    range (fun j => π (label s hs v (indexPoint u v 0 j))) = π '' range (label s hs v) := by
   have cy (x : V p) : π (label s hs v (x+u)) = π (label s hs v x) := by
     have e := congrArg π (label_curl s hs u v x)
     rw [map_sub,map_sub,flat,sub_self] at e
@@ -2210,7 +2032,7 @@ theorem axial_ranges {A : Type*} [AddCommGroup A] (s : V p → G p)
   constructor
   · ext z
     constructor
-    · rintro ⟨i,rfl⟩; exact ⟨_,Set.mem_range_self _,rfl⟩
+    · rintro ⟨i,rfl⟩; exact ⟨_,mem_range_self _,rfl⟩
     · rintro ⟨_,⟨x,rfl⟩,rfl⟩
       obtain ⟨⟨i,j⟩,rfl⟩ := onto x
       refine ⟨i,eq_const_of_shift (fun j => π (label s hs u (indexPoint u v i j))) one_ne_zero ?_ 0 j⟩
@@ -2220,7 +2042,7 @@ theorem axial_ranges {A : Type*} [AddCommGroup A] (s : V p → G p)
       rw [← h,flat]
   · ext z
     constructor
-    · rintro ⟨j,rfl⟩; exact ⟨_,Set.mem_range_self _,rfl⟩
+    · rintro ⟨j,rfl⟩; exact ⟨_,mem_range_self _,rfl⟩
     · rintro ⟨_,⟨x,rfl⟩,rfl⟩
       obtain ⟨⟨i,j⟩,rfl⟩ := onto x
       refine ⟨j,eq_const_of_shift (fun i => π (label s hs v (indexPoint u v i j))) one_ne_zero ?_ 0 i⟩
@@ -2230,20 +2052,20 @@ theorem axial_ranges {A : Type*} [AddCommGroup A] (s : V p → G p)
       rw [← h,cy]
 
 theorem binary_of_range {A I : Type*} [AddCommGroup A] (f : I → A) {b d : A} (hd : d ≠ 0)
-    (he : Set.range f = {b,b+d}) : (∀ x, f x = b ∨ f x = b+d) ∧ ∃ x y, f x ≠ f y := by
+    (he : range f = {b,b+d}) : (∀ x, f x = b ∨ f x = b+d) ∧ ∃ x y, f x ≠ f y := by
   constructor
   · intro x
-    have hx := Set.mem_range_self (f := f) x
+    have hx := mem_range_self (f := f) x
     rwa [he] at hx
-  · obtain ⟨x,hx⟩ : b ∈ Set.range f := he ▸ Or.inl rfl
-    obtain ⟨y,hy⟩ : b+d ∈ Set.range f := he ▸ Or.inr rfl
+  · obtain ⟨x,hx⟩ : b ∈ range f := he ▸ Or.inl rfl
+    obtain ⟨y,hy⟩ : b+d ∈ range f := he ▸ Or.inr rfl
     exact ⟨x,y,by rw [hx,hy]; simp [hd]⟩
 
-theorem single_chord_obstruction (s : V p → G p) (hs : Function.RightInverse s (down p)) (hp : 5 ≤ p)
+theorem single_chord_obstruction (s : V p → G p) (hs : IsSection s) (hp : 5 ≤ p)
     (u v w : V p) (uv : determinant u v ≠ 0) (uw : determinant u w ≠ 0)
     (vw : determinant v w ≠ 0) (T U W : TriangleData p)
-    (ht : Set.range (label s hs u) = T.points) (hu : Set.range (label s hs v) = U.points)
-    (hw : Set.range (label s hs w) = W.points) (hthree : W.points.ncard = 3)
+    (ht : range (label s hs u) = T.points) (hu : range (label s hs v) = U.points)
+    (hw : range (label s hs w) = W.points) (hthree : W.points.ncard = 3)
     (z : V p) (zt : unsigned z ∈ T.chords) (zu : unsigned z ∈ U.chords)
     (only : ∀ c ∈ T.chords, c ∈ U.chords → c = unsigned z) :
     unsigned (determinant T.a T.b) = unsigned (determinant U.a U.b) ∧ unsigned z ∉ W.chords := by
@@ -2261,7 +2083,7 @@ theorem single_chord_obstruction (s : V p → G p) (hs : Function.RightInverse s
   obtain ⟨k,l,hk,hl,hm⟩ := mixed_indices uv uw vw
   obtain ⟨three,four⟩ := mixed_label_bounds s hs u v π flat b c d e k l hk hl bf bg vf vg hd he
   rw [hm] at three four
-  have rc : Set.range (fun x => π (label s hs w x)) = π '' W.points := by rw [← hw,← Set.range_comp]; rfl
+  have rc : range (fun x => π (label s hs w x)) = π '' W.points := by rw [← hw,← Set.range_comp]; rfl
   rw [rc] at three four
   have bound : (π '' W.points).ncard ≤ 3 := hthree ▸ Set.ncard_image_le
   constructor
@@ -2291,26 +2113,26 @@ open SquarePlaneChordIncidence
 open scoped Pointwise
 variable {p : ℕ} [Fact p.Prime]
 
-theorem reverse_label (s : V p → G p) (hs : Function.RightInverse s (down p)) (u x : V p) :
+theorem reverse_label (s : V p → G p) (hs : IsSection s) (u x : V p) :
     label s hs (-u) x = label s hs u (-u) - label s hs u (x-u) := by
   apply embed_inj
   rw [map_sub,label_spec,label_spec,label_spec]
   simp only [edge,neg_add_cancel,zero_add,sub_add_cancel,sub_eq_add_neg]
   abel
 
-theorem oriented_axis (s : V p → G p) (hs : Function.RightInverse s (down p))
-    (u : V p) (T : TriangleData p) (ht : Set.range (label s hs u) = T.points)
+theorem oriented_axis (s : V p → G p) (hs : IsSection s)
+    (u : V p) (T : TriangleData p) (ht : range (label s hs u) = T.points)
     {w a : V p} {D : ZMod p} (o : Oriented T w D a) :
     ∃ u' t, (u' = u ∨ u' = -u) ∧ ∀ x, label s hs u' x ∈ triangle t w (a+w) := by
   obtain ⟨t,pts|pts⟩ := o.vertices
-  · exact ⟨u,t,Or.inl rfl,fun x => pts ▸ ht ▸ Set.mem_range_self x⟩
+  · exact ⟨u,t,Or.inl rfl,fun x => pts ▸ ht ▸ mem_range_self x⟩
   · let b := label s hs u (-u)
     refine ⟨-u,b-t-w,Or.inr rfl,?_⟩
     intro x
-    have mem : label s hs u (x-u) ∈ triangle t w (-a) := pts ▸ ht ▸ Set.mem_range_self _
+    have mem : label s hs u (x-u) ∈ triangle t w (-a) := pts ▸ ht ▸ mem_range_self _
     rw [reverse_label]
     change b-label s hs u (x-u) ∈ _
-    simp only [triangle,Set.mem_insert_iff,Set.mem_singleton_iff] at mem ⊢
+    simp only [triangle,mem_insert_iff,mem_singleton_iff] at mem ⊢
     rcases mem with h|h|h <;> rw [h]
     · exact Or.inr (Or.inl (by abel))
     · exact Or.inl (by abel)
@@ -2329,8 +2151,8 @@ theorem nonzero_triple {w : V p} (hp : 5 ≤ p) (hw : w ≠ 0) : 3 • w ≠ 0 :
   rw [← Nat.cast_smul_eq_nsmul (ZMod p)]
   exact smul_ne_zero hn hw
 
-theorem aligned_directions (s : V p → G p) (hs : Function.RightInverse s (down p)) (ho : Odd p)
-    (strict : (Set.range s-Set.range s).ncard < (2*p-1)^2) :
+theorem aligned_directions (s : V p → G p) (hs : IsSection s) (ho : Odd p)
+    (strict : (range s - range s).ncard < (2*p-1)^2) :
     ∃ u v P Q t z : V p, determinant u v ≠ 0 ∧ determinant P Q ≠ 0 ∧
       (∀ x, label s hs u x ∈ triangle t P Q) ∧ (∀ x, label s hs v x ∈ triangle z P Q) := by
   classical
@@ -2390,77 +2212,6 @@ theorem aligned_directions (s : V p → G p) (hs : Function.RightInverse s (down
 
 end SquarePlaneLabels
 
-/-! The two remaining inputs are stated as explicit hypotheses. This is a
-scratch composition lemma for the original upstream type. -/
-namespace SquarePlaneLabels
-open SquarePlaneRectification
-open scoped Pointwise
-open OMA.S_arxiv_2606_27961 (reduce)
-
-theorem target_of_alignment_and_lattice
-    (align : ∀ (p : ℕ) [Fact p.Prime], Odd p → ∀ s : V p → G p,
-      ∀ hs : Function.RightInverse s (down p),
-      (Set.range s-Set.range s).ncard < (2*p-1)^2 →
-      ∃ u v P Q t z : V p, determinant u v ≠ 0 ∧ determinant P Q ≠ 0 ∧
-        (∀ x, label s hs u x ∈ triangle t P Q) ∧ (∀ x, label s hs v x ∈ triangle z P Q))
-    (lattice : ∀ p : ℕ, p.Prime → Odd p → ∀ S : Set (ℤ × ℤ), S.Finite →
-      Set.BijOn (reduceLattice p) S Set.univ → (2*p-1)^2 ≤ (S-S).ncard) :
-    type_of% @OMA.S_arxiv_2606_27961.main := by
-  intro p hp ho
-  letI : Fact p.Prime := ⟨hp⟩
-  refine ⟨SquarePlaneUpstream.box p hp.two_le, ?_⟩
-  rintro _ ⟨T,hT,rfl⟩
-  have all (x : V p) : ∃ t ∈ T, reduce p t = x := hT.surjOn (Set.mem_univ x)
-  choose s hmem hs using all
-  have hT' : T = Set.range s := by
-    ext t
-    constructor
-    · intro ht
-      exact ⟨reduce p t,hT.injOn (hmem _) ht (hs _)⟩
-    · rintro ⟨x,rfl⟩; exact hmem x
-  have hdown : Function.RightInverse s (down p) := fun x => (upstream_down _).symm.trans (hs x)
-  rw [hT']
-  by_contra! strict
-  obtain ⟨u,v,P,Q,t,z,huv,hPQ,hu,hv⟩ := align p ho s hdown strict
-  have p5 := strict_prime_ge_five s hdown ho strict
-  obtain ⟨S,fin,bij,hcard⟩ := rectified_of_aligned s hdown (by omega) ho u v P Q t z huv hPQ hu hv
-  exact strict.not_ge (hcard ▸ lattice p hp ho S fin bij)
-
-end SquarePlaneLabels
-
-namespace SquarePlaneLabels
-open scoped Pointwise
-open SquarePlaneRectification
-open OMA.S_arxiv_2606_27961 (reduce)
-
-/-- The full finite-to-lattice implication in the original finite coordinates. -/
-theorem rectify_counterexample (p : ℕ) (hp : p.Prime) (ho : Odd p)
-    (T : Set (G p)) (ht : Set.BijOn (reduce p) T Set.univ)
-    (strict : (T-T).ncard < (2*p-1)^2) : ∃ S : Set (ℤ × ℤ), S.Finite ∧
-      Set.BijOn (reduceLattice p) S Set.univ ∧ (T-T).ncard = (S-S).ncard := by
-  letI : Fact p.Prime := ⟨hp⟩
-  have all (x : V p) : ∃ t ∈ T, reduce p t = x := ht.surjOn (Set.mem_univ x)
-  choose s hmem hs using all
-  have eq : T = Set.range s := by
-    ext t
-    constructor
-    · exact fun hm => ⟨reduce p t,ht.injOn (hmem _) hm (hs _)⟩
-    · rintro ⟨x,rfl⟩; exact hmem x
-  rw [eq] at strict ⊢
-  have hd : Function.RightInverse s (down p) := fun x => (upstream_down _).symm.trans (hs x)
-  obtain ⟨u,v,P,Q,t,z,h₁,h₂,h₃,h₄⟩ := aligned_directions s hd ho strict
-  have p5 := strict_prime_ge_five s hd ho strict
-  exact rectified_of_aligned s hd (by omega) ho u v P Q t z h₁ h₂ h₃ h₄
-
-/-- Only the sharp lattice inequality remains as a hypothesis. -/
-theorem target_of_lattice
-    (lattice : ∀ p : ℕ, p.Prime → Odd p → ∀ S : Set (ℤ × ℤ), S.Finite →
-      Set.BijOn (reduceLattice p) S Set.univ → (2*p-1)^2 ≤ (S-S).ncard) :
-    type_of% @OMA.S_arxiv_2606_27961.main :=
-  target_of_alignment_and_lattice (fun _ _ ho s hs strict => aligned_directions s hs ho strict) lattice
-
-end SquarePlaneLabels
-
 namespace SquarePlaneLattice
 open scoped Pointwise
 open SquarePlaneLabels (determinant scalar_of_det_zero V)
@@ -2477,17 +2228,15 @@ def LineCap (p : ℕ) (A : Finset Lattice) : Prop :=
 theorem lineCap_mono {p : ℕ} {A B : Finset Lattice} (h : LineCap p A) (hsub : B ⊆ A) :
     LineCap p B := by
   intro a ha b hb hab
-  exact (Finset.card_le_card (Finset.filter_subset_filter _ hsub)).trans
+  exact (card_le_card (Finset.filter_subset_filter _ hsub)).trans
     (h a (hsub ha) b (hsub hb) hab)
 
 theorem reduce_det (p : ℕ) (a b : Lattice) :
     determinant (reduceLattice p a) (reduceLattice p b) = (determinant a b : ℤ) := by
   simp [determinant,reduceLattice]
 
-/-- Any two different points have different residues. Thus their difference
-already gives a nonzero direction modulo p, avoiding primitive lattice vectors. -/
 theorem lineCap_of_inj {p : ℕ} [Fact p.Prime] (A : Finset Lattice)
-    (hinj : Set.InjOn (reduceLattice p) (A : Set Lattice)) : LineCap p A := by
+    (hinj : InjOn (reduceLattice p) (A : Set Lattice)) : LineCap p A := by
   classical
   intro a ha b hb hab
   let r := reduceLattice p
@@ -2496,37 +2245,16 @@ theorem lineCap_of_inj {p : ℕ} [Fact p.Prime] (A : Finset Lattice)
   let line := (Finset.univ : Finset (ZMod p)).image (fun t => r a+t • u)
   have hcard : line.card ≤ p := Finset.card_image_le.trans (by simp [ZMod.card])
   apply le_trans _ hcard
-  apply Finset.card_le_card_of_injOn r
+  apply card_le_card_of_injOn r
   · intro x hx
-    have hdet := (Finset.mem_filter.mp hx).2
+    have hdet := (mem_filter.mp hx).2
     have he : determinant u (r x-r a) = 0 := by
       change determinant (reduceLattice p b-reduceLattice p a)
         (reduceLattice p x-reduceLattice p a) = 0
       rw [← map_sub,← map_sub,reduce_det,hdet,Int.cast_zero]
     obtain ⟨t,ht⟩ := scalar_of_det_zero hne he
-    exact Finset.mem_image.mpr ⟨t,Finset.mem_univ _,by rw [← ht]; abel⟩
-  · exact fun _ hx _ hy he => hinj (Finset.mem_filter.mp hx).1 (Finset.mem_filter.mp hy).1 he
-
-theorem lattice_of_planar
-    (planar : ∀ (p : ℕ) (A : Finset Lattice), 2 ≤ p → A.Nonempty → A.card ≤ p^2 →
-      LineCap p A → 4*A.card+1 ≤ (A-A).card+4*p)
-    (p : ℕ) (hp : p.Prime) (S : Set Lattice) (hf : S.Finite)
-    (hS : Set.BijOn (reduceLattice p) S Set.univ) : (2*p-1)^2 ≤ (S-S).ncard := by
-  classical
-  letI : Fact p.Prime := ⟨hp⟩
-  let A := hf.toFinset
-  have hA : (A : Set Lattice) = S := hf.coe_toFinset
-  have num : A.card = p^2 := by
-    have hc := hS.ncard_eq
-    simpa [← hA,Set.ncard_univ,Nat.card_eq_fintype_card,Fintype.card_prod,ZMod.card,pow_two] using hc
-  have hn : A.Nonempty := Finset.card_pos.mp (num ▸ pow_pos hp.pos 2)
-  have h := planar p A hp.two_le hn num.le (lineCap_of_inj A (hA ▸ hS.injOn))
-  have diff : ((A-A : Finset Lattice) : Set Lattice) = S-S := by rw [Finset.coe_sub,hA]
-  rw [← diff,Set.ncard_coe_finset]
-  rw [num] at h
-  have hh : 1 ≤ 2*p := by have := hp.two_le; omega
-  have e := Nat.sub_add_cancel hh
-  nlinarith [congrArg (fun n : ℕ => n^2) e]
+    exact mem_image.mpr ⟨t,mem_univ _,by rw [← ht]; abel⟩
+  · exact fun _ hx _ hy he => hinj (mem_filter.mp hx).1 (mem_filter.mp hy).1 he
 
 end SquarePlaneLattice
 
@@ -2545,7 +2273,7 @@ def Supports (A : Finset Lattice) (f : Lattice →+ ℝ) (lo hi : ℝ) : Prop :=
 theorem sub_card_swap (X Y : Finset Lattice) : (X-Y).card = (Y-X).card := by
   have he : -(X-Y) = Y-X := by
     ext z
-    simp only [Finset.mem_neg',Finset.mem_sub]
+    simp only [Finset.mem_neg',mem_sub]
     constructor
     · rintro ⟨a,ha,b,hb,h⟩
       exact ⟨b,hb,a,ha,by rw [← neg_sub, h, neg_neg]⟩
@@ -2560,36 +2288,36 @@ theorem row_delete_cost (A : Finset Lattice) (f : Lattice →+ ℝ) (lo hi : ℝ
     (B-B).card+2*(X-Y).card ≤ (A-A).card := by
   intro X Y B
   have hx (x : Lattice) (h : x ∈ X-Y) : f x = lo-hi := by
-    obtain ⟨a,ha,b,hb,rfl⟩ := Finset.mem_sub.mp h
-    rw [map_sub,(Finset.mem_filter.mp ha).2,(Finset.mem_filter.mp hb).2]
+    obtain ⟨a,ha,b,hb,rfl⟩ := mem_sub.mp h
+    rw [map_sub,(mem_filter.mp ha).2,(mem_filter.mp hb).2]
   have hy (x : Lattice) (h : x ∈ Y-X) : f x = hi-lo := by
-    obtain ⟨a,ha,b,hb,rfl⟩ := Finset.mem_sub.mp h
-    rw [map_sub,(Finset.mem_filter.mp ha).2,(Finset.mem_filter.mp hb).2]
+    obtain ⟨a,ha,b,hb,rfl⟩ := mem_sub.mp h
+    rw [map_sub,(mem_filter.mp ha).2,(mem_filter.mp hb).2]
   have mid (x : Lattice) (h : x ∈ B-B) : lo-hi < f x ∧ f x < hi-lo := by
-    obtain ⟨a,ha,b,hb,rfl⟩ := Finset.mem_sub.mp h
-    obtain ⟨am,an⟩ := Finset.mem_filter.mp ha
-    obtain ⟨bm,bn⟩ := Finset.mem_filter.mp hb
+    obtain ⟨a,ha,b,hb,rfl⟩ := mem_sub.mp h
+    obtain ⟨am,an⟩ := mem_filter.mp ha
+    obtain ⟨bm,bn⟩ := mem_filter.mp hb
     have ab := sup.2.1 a am
     have bb := sup.2.1 b bm
     rw [map_sub]
     have aL := lt_of_le_of_ne ab.1 (Ne.symm an)
     have bL := lt_of_le_of_ne bb.1 (Ne.symm bn)
     constructor <;> linarith [ab.2,bb.2]
-  have sep : Disjoint (X-Y) (Y-X) := Finset.disjoint_left.mpr (fun {x} h₁ h₂ => by
+  have sep : Disjoint (X-Y) (Y-X) := disjoint_left.mpr (fun {x} h₁ h₂ => by
     have := hx x h₁; have := hy x h₂; linarith [sup.1])
-  have sepB : Disjoint (B-B) ((X-Y) ∪ (Y-X)) := Finset.disjoint_left.mpr (fun {x} h₁ h₂ => by
+  have sepB : Disjoint (B-B) ((X-Y) ∪ (Y-X)) := disjoint_left.mpr (fun {x} h₁ h₂ => by
     have hh := mid x h₁
-    rcases Finset.mem_union.mp h₂ with h|h
+    rcases mem_union.mp h₂ with h|h
     · have := hx x h; linarith [hh.1]
     · have := hy x h; linarith [hh.2])
-  have sx : X ⊆ A := Finset.filter_subset _ _
-  have sy : Y ⊆ A := Finset.filter_subset _ _
-  have sb : B ⊆ A := Finset.filter_subset _ _
+  have sx : X ⊆ A := filter_subset _ _
+  have sy : Y ⊆ A := filter_subset _ _
+  have sb : B ⊆ A := filter_subset _ _
   have sub : (B-B) ∪ ((X-Y) ∪ (Y-X)) ⊆ A-A :=
     Finset.union_subset (Finset.sub_subset_sub sb sb)
       (Finset.union_subset (Finset.sub_subset_sub sx sy) (Finset.sub_subset_sub sy sx))
-  have le := Finset.card_le_card sub
-  rw [Finset.card_union_of_disjoint sepB,Finset.card_union_of_disjoint sep,sub_card_swap Y X] at le
+  have le := card_le_card sub
+  rw [card_union_of_disjoint sepB,card_union_of_disjoint sep,sub_card_swap Y X] at le
   omega
 
 theorem supports_flip {A : Finset Lattice} {f : Lattice →+ ℝ} {lo hi : ℝ}
@@ -2612,12 +2340,12 @@ theorem stall_cost {p : ℕ} {A : Finset Lattice} (bad : ¬PlanarBound p A)
   let B := deleteRow A f lo
   let X := row A f lo
   have split : X.card+B.card = A.card := Finset.card_filter_add_card_filter_not _
-  have pos := Finset.card_pos.mpr h.2.2.1
+  have pos := card_pos.mpr h.2.2.1
   have hb : B.Nonempty := by
     obtain ⟨a,ha⟩ := h.2.2.2
-    obtain ⟨am,ae⟩ := Finset.mem_filter.mp ha
-    exact ⟨a,Finset.mem_filter.mpr ⟨am,ae ▸ h.1.ne.symm⟩⟩
-  have hB := smaller B (Finset.filter_subset _ _) hb (by change 0 < X.card at pos; omega)
+    obtain ⟨am,ae⟩ := mem_filter.mp ha
+    exact ⟨a,mem_filter.mpr ⟨am,ae ▸ h.1.ne.symm⟩⟩
+  have hB := smaller B (filter_subset _ _) hb (by change 0 < X.card at pos; omega)
   have cost := row_delete_cost A f lo hi h
   change (B-B).card+2*(X-row A f hi).card ≤ _ at cost
   change ¬4*A.card+1 ≤ (A-A).card+4*p at bad
@@ -2625,8 +2353,6 @@ theorem stall_cost {p : ℕ} {A : Finset Lattice} (bad : ¬PlanarBound p A)
   change (X-row A f hi).card < 2*X.card
   omega
 
-/-- Every opposite pair of support rows of a minimal obstruction has equal
-size m and a difference set of exactly 2m−1 points. -/
 theorem stalled_rows {p : ℕ} {A : Finset Lattice} (bad : ¬PlanarBound p A)
     (smaller : ∀ B ⊆ A, B.Nonempty → B.card < A.card → PlanarBound p B)
     (f : Lattice →+ ℝ) (lo hi : ℝ) (h : Supports A f lo hi) :
@@ -2647,8 +2373,6 @@ open scoped Pointwise
 
 variable {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
 
-/-- The first row followed by the last column is a monotone path whose
-image exhausts the sumset in the critical cardinality case. -/
 theorem initial_row (X Y : Finset G) (hx : X.Nonempty) (hy : Y.Nonempty)
     (critical : (X+Y).card = X.card+Y.card-1) :
     X.image (fun x => x+Y.min' hy) =
@@ -2659,33 +2383,33 @@ theorem initial_row (X Y : Finset G) (hx : X.Nonempty) (hy : Y.Nonempty)
   let L := X.image (fun x => x+b)
   let R := Y.image (fun y => a+y)
   have hL (z) (h : z ∈ L) : z ≤ a+b := by
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp h
+    obtain ⟨x,hx,rfl⟩ := mem_image.mp h
     exact add_le_add_left (X.le_max' _ hx) _
   have hR (z) (h : z ∈ R) : a+b ≤ z := by
-    obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp h
+    obtain ⟨y,hy,rfl⟩ := mem_image.mp h
     exact add_le_add_right (Y.min'_le _ hy) _
   have ha : a ∈ X := X.max'_mem hx
   have hb : b ∈ Y := Y.min'_mem hy
-  have atL : a+b ∈ L := Finset.mem_image.mpr ⟨a,ha,rfl⟩
-  have atR : a+b ∈ R := Finset.mem_image.mpr ⟨b,hb,rfl⟩
+  have atL : a+b ∈ L := mem_image.mpr ⟨a,ha,rfl⟩
+  have atR : a+b ∈ R := mem_image.mpr ⟨b,hb,rfl⟩
   have meet : L ∩ R = {a+b} := by
     ext z
     constructor
     · intro hz
-      obtain ⟨l,r⟩ := Finset.mem_inter.mp hz
-      exact Finset.mem_singleton.mpr (le_antisymm (hL _ l) (hR _ r))
+      obtain ⟨l,r⟩ := mem_inter.mp hz
+      exact mem_singleton.mpr (le_antisymm (hL _ l) (hR _ r))
     · intro hz
-      have eq := Finset.mem_singleton.mp hz
-      exact eq ▸ Finset.mem_inter.mpr ⟨atL,atR⟩
-  have hcl : L.card = X.card := Finset.card_image_of_injective _ (fun _ _ => add_right_cancel)
-  have hcr : R.card = Y.card := Finset.card_image_of_injective _ (fun _ _ => add_left_cancel)
+      have eq := mem_singleton.mp hz
+      exact eq ▸ mem_inter.mpr ⟨atL,atR⟩
+  have hcl : L.card = X.card := card_image_of_injective _ (fun _ _ => add_right_cancel)
+  have hcr : R.card = Y.card := card_image_of_injective _ (fun _ _ => add_left_cancel)
   have reach : L ∪ R = X+Y := by
     apply Finset.eq_of_subset_of_card_le
     · intro z hz
-      rcases Finset.mem_union.mp hz with hl|hr
-      · obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hl
+      rcases mem_union.mp hz with hl|hr
+      · obtain ⟨x,hx,rfl⟩ := mem_image.mp hl
         exact Finset.add_mem_add hx hb
-      · obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp hr
+      · obtain ⟨y,hy,rfl⟩ := mem_image.mp hr
         exact Finset.add_mem_add ha hy
     · have n := Finset.card_union_add_card_inter L R
       rw [meet,Finset.card_singleton,hcl,hcr] at n
@@ -2694,10 +2418,10 @@ theorem initial_row (X Y : Finset G) (hx : X.Nonempty) (hy : Y.Nonempty)
   rw [← reach]
   ext z
   constructor
-  · exact fun h => Finset.mem_filter.mpr ⟨Finset.mem_union_left _ h,hL _ h⟩
+  · exact fun h => mem_filter.mpr ⟨mem_union_left _ h,hL _ h⟩
   · intro h
-    obtain ⟨hu,hle⟩ := Finset.mem_filter.mp h
-    rcases Finset.mem_union.mp hu with hl|hr
+    obtain ⟨hu,hle⟩ := mem_filter.mp h
+    rcases mem_union.mp hu with hl|hr
     · exact hl
     · exact (le_antisymm hle (hR _ hr)) ▸ atL
 
@@ -2710,38 +2434,37 @@ theorem critical_equal_rows (X Y : Finset G) (hx : X.Nonempty) (hy : Y.Nonempty)
   rw [add_comm Y X] at right
   let L := X.image (fun x => x+Y.min' hy)
   let R := Y.image (fun y => y+X.min' hx)
-  have lc : L.card = X.card := Finset.card_image_of_injective _ (fun _ _ => add_right_cancel)
-  have rc : R.card = Y.card := Finset.card_image_of_injective _ (fun _ _ => add_right_cancel)
+  have lc : L.card = X.card := card_image_of_injective _ (fun _ _ => add_right_cancel)
+  have rc : R.card = Y.card := card_image_of_injective _ (fun _ _ => add_right_cancel)
   have eq : L = R := by
     rcases le_total (X.max' hx + Y.min' hy) (Y.max' hy + X.min' hx) with h|h
     · apply Finset.eq_of_subset_of_card_le _ (by omega)
       change X.image _ ⊆ Y.image _
       rw [left,right]
       intro z hz
-      obtain ⟨hm,hl⟩ := Finset.mem_filter.mp hz
-      exact Finset.mem_filter.mpr ⟨hm,hl.trans h⟩
+      obtain ⟨hm,hl⟩ := mem_filter.mp hz
+      exact mem_filter.mpr ⟨hm,hl.trans h⟩
     · symm
       apply Finset.eq_of_subset_of_card_le _ (by omega)
       change Y.image _ ⊆ X.image _
       rw [left,right]
       intro z hz
-      obtain ⟨hm,hl⟩ := Finset.mem_filter.mp hz
-      exact Finset.mem_filter.mpr ⟨hm,hl.trans h⟩
+      obtain ⟨hm,hl⟩ := mem_filter.mp hz
+      exact mem_filter.mpr ⟨hm,hl.trans h⟩
   use X.min' hx-Y.min' hy
   ext x
   constructor
   · intro hx'
-    have hl : x+Y.min' hy ∈ L := Finset.mem_image.mpr ⟨x,hx',rfl⟩
-    obtain ⟨y,hy',he⟩ := Finset.mem_image.mp (eq ▸ hl : x+Y.min' hy ∈ R)
-    exact Finset.mem_image.mpr ⟨y,hy',by linear_combination (norm := abel) he⟩
+    have hl : x+Y.min' hy ∈ L := mem_image.mpr ⟨x,hx',rfl⟩
+    obtain ⟨y,hy',he⟩ := mem_image.mp (eq ▸ hl : x+Y.min' hy ∈ R)
+    exact mem_image.mpr ⟨y,hy',by linear_combination (norm := abel) he⟩
   · intro he
-    obtain ⟨y,hy',rfl⟩ := Finset.mem_image.mp he
-    have hr : y+X.min' hx ∈ R := Finset.mem_image.mpr ⟨y,hy',rfl⟩
-    obtain ⟨x,hx',he⟩ := Finset.mem_image.mp (eq ▸ hr : y+X.min' hx ∈ L)
+    obtain ⟨y,hy',rfl⟩ := mem_image.mp he
+    have hr : y+X.min' hx ∈ R := mem_image.mpr ⟨y,hy',rfl⟩
+    obtain ⟨x,hx',he⟩ := mem_image.mp (eq ▸ hr : y+X.min' hx ∈ L)
     have q : x = X.min' hx-Y.min' hy+y := by linear_combination (norm := abel) he
     exact q ▸ hx'
 
-/-- Critical opposite support rows in the lattice reflect onto one another. -/
 theorem reflect_rows (X Y : Finset Lattice) (hx : X.Nonempty) (hy : Y.Nonempty)
     (same : X.card = Y.card) (critical : (X-Y).card = 2*X.card-1) :
     ∃ c : Lattice, X = Y.image (fun y => c-y) := by
@@ -2769,10 +2492,10 @@ noncomputable def bottom (A : Finset Lattice) (f : Lattice →+ ℝ) :=
 noncomputable def topFace (A : Finset Lattice) (f : Lattice →+ ℝ) := bottom A (-f)
 
 theorem top_mem {A : Finset Lattice} {f : Lattice →+ ℝ} {x : Lattice} :
-    x ∈ topFace A f ↔ x ∈ A ∧ ∀ y ∈ A, f y ≤ f x := by simp only [topFace,bottom,Finset.mem_filter,AddMonoidHom.neg_apply,neg_le_neg_iff]
+    x ∈ topFace A f ↔ x ∈ A ∧ ∀ y ∈ A, f y ≤ f x := by simp only [topFace,bottom,mem_filter,AddMonoidHom.neg_apply,neg_le_neg_iff]
 
 theorem bot_mem {A : Finset Lattice} {f : Lattice →+ ℝ} {x : Lattice} :
-    x ∈ bottom A f ↔ x ∈ A ∧ ∀ y ∈ A, f x ≤ f y := Finset.mem_filter
+    x ∈ bottom A f ↔ x ∈ A ∧ ∀ y ∈ A, f x ≤ f y := mem_filter
 
 theorem bottom_nonempty {A : Finset Lattice} (h : A.Nonempty) (f : Lattice →+ ℝ) :
     (bottom A f).Nonempty := by
@@ -2784,19 +2507,19 @@ def mirror (c : Lattice) (X : Finset Lattice) := X.image (fun x => c-x)
 theorem mirror_mem {c x : Lattice} {X : Finset Lattice} : x ∈ mirror c X ↔ c-x ∈ X := by
   constructor
   · rintro h
-    obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp h
+    obtain ⟨y,hy,rfl⟩ := mem_image.mp h
     simpa using hy
   · intro h
-    exact Finset.mem_image.mpr ⟨_,h,sub_sub_cancel _ _⟩
+    exact mem_image.mpr ⟨_,h,sub_sub_cancel _ _⟩
 
 theorem mirror_center_unique {c d : Lattice} {X : Finset Lattice} (hx : X.Nonempty)
     (eq : mirror c X = mirror d X) : c = d := by
   have total (q : Lattice) : (∑ z ∈ mirror q X, z) = X.card • q - ∑ x ∈ X, x := by
-    rw [mirror,Finset.sum_image,Finset.sum_sub_distrib,Finset.sum_const]
+    rw [mirror,Finset.sum_image,Finset.sum_sub_distrib,sum_const]
     exact fun _ _ _ _ => sub_right_inj.mp
   have he := congrArg (fun s : Finset Lattice => ∑ z ∈ s, z) eq
   rw [total,total,sub_left_inj] at he
-  exact nsmul_right_injective (Finset.card_pos.mpr hx).ne' he
+  exact nsmul_right_injective (card_pos.mpr hx).ne' he
 
 theorem support_reflection {p : ℕ} {A : Finset Lattice} (hA : A.Nonempty)
     (bad : ¬PlanarBound p A) (smaller : ∀ B ⊆ A, B.Nonempty → B.card < A.card → PlanarBound p B)
@@ -2812,24 +2535,23 @@ theorem support_reflection {p : ℕ} {A : Finset Lattice} (hA : A.Nonempty)
     have jl := hmin.2 j hj; have jh := hmax.2 j hj
     rcases lt_or_gt_of_ne hne with e|e <;> linarith
   have s : Supports A f (f x) (f y) := ⟨lt,fun z hz => ⟨hmin.2 z hz,hmax.2 z hz⟩,
-    ⟨x,Finset.mem_filter.mpr ⟨hmin.1,rfl⟩⟩,⟨y,Finset.mem_filter.mpr ⟨hmax.1,rfl⟩⟩⟩
+    ⟨x,mem_filter.mpr ⟨hmin.1,rfl⟩⟩,⟨y,mem_filter.mpr ⟨hmax.1,rfl⟩⟩⟩
   obtain ⟨cnt,crit⟩ := stalled_rows bad smaller f _ _ s
   obtain ⟨c,hc⟩ := reflect_rows _ _ s.2.2.1 s.2.2.2 cnt crit
   have bl : bottom A f = row A f (f x) := by
     ext z
-    rw [bot_mem,row,Finset.mem_filter]
+    rw [bot_mem,row,mem_filter]
     constructor
     · exact fun ⟨hz,m⟩ => ⟨hz,le_antisymm (m x hmin.1) (hmin.2 z hz)⟩
     · exact fun ⟨hz,e⟩ => ⟨hz,fun v hv => e ▸ hmin.2 v hv⟩
   have tu : topFace A f = row A f (f y) := by
     ext z
-    rw [top_mem,row,Finset.mem_filter]
+    rw [top_mem,row,mem_filter]
     constructor
     · exact fun ⟨hz,m⟩ => ⟨hz,le_antisymm (hmax.2 z hz) (m y hmax.1)⟩
     · exact fun ⟨hz,e⟩ => ⟨hz,fun v hv => e ▸ hmax.2 v hv⟩
   exact ⟨c,by rw [bl,tu]; exact hc⟩
 
-/-- Refining a pair of opposite support faces preserves its reflection center. -/
 theorem refined_reflection (A : Finset Lattice) (hA : A.Nonempty)
     (f g : Lattice →+ ℝ) (c : Lattice) (symm : bottom A f = mirror c (topFace A f))
     (bl : bottom A g ⊆ bottom A f) (tu : topFace A g ⊆ topFace A f) :
@@ -2902,7 +2624,7 @@ theorem obstruction_spans {p : ℕ} (hp : 2 ≤ p) (A : Finset Lattice) (hA : A.
     (cap : LineCap p A) (bad : ¬PlanarBound p A) :
     ∃ x ∈ A, ∃ y ∈ A, ∃ z ∈ A, determinant (y-x) (z-x) ≠ 0 := by
   obtain ⟨x,hx⟩ := hA
-  have pos : 0 < (A-A).card := Finset.card_pos.mpr ⟨x-x,Finset.sub_mem_sub hx hx⟩
+  have pos : 0 < (A-A).card := card_pos.mpr ⟨x-x,sub_mem_sub hx hx⟩
   have large : p < A.card := by unfold PlanarBound at bad; omega
   obtain ⟨a,b,ha,hb,hab⟩ := Finset.one_lt_card_iff.mp (by omega : 1 < A.card)
   have hc := cap a ha b hb hab
@@ -2933,29 +2655,11 @@ theorem normal_varies {A : Finset Lattice}
     push_cast
     linear_combination u.1*dv-v.1*du
 
-noncomputable def boundaryRows (A : Finset Lattice) : Finset Lattice := by
-  classical
-  exact A.filter (fun x => ∃ a b : ℝ, (a ≠ 0 ∨ b ≠ 0) ∧ x ∈ topFace A (normal a b))
-
-theorem boundary_mem {A : Finset Lattice} {x : Lattice} : x ∈ boundaryRows A ↔
-    ∃ a b : ℝ, (a ≠ 0 ∨ b ≠ 0) ∧ x ∈ topFace A (normal a b) := by
-  classical
-  rw [boundaryRows,Finset.mem_filter]
-  exact ⟨And.right,fun h => ⟨by obtain ⟨a,b,_,hx⟩ := h; exact (top_mem.mp hx).1,h⟩⟩
-
-theorem normal_neg (a b : ℝ) : normal (-a) (-b) = -normal a b := by
-  ext x
-  simp [normal]
-  ring
-
-/-- A single center works for every support normal of a cardinality-minimal
-failure. The conclusion concerns the exposed boundary points of A. -/
 theorem symmetric_boundary {p : ℕ} (hp : 2 ≤ p) (A : Finset Lattice) (hA : A.Nonempty)
     (cap : LineCap p A) (bad : ¬PlanarBound p A)
     (small : ∀ B ⊆ A, B.Nonempty → B.card < A.card → PlanarBound p B) :
-    ∃ c : Lattice, (∀ a b : ℝ, a ≠ 0 ∨ b ≠ 0 →
-      bottom A (normal a b) = mirror c (topFace A (normal a b))) ∧
-      boundaryRows A = mirror c (boundaryRows A) := by
+    ∃ c : Lattice, ∀ a b : ℝ, a ≠ 0 ∨ b ≠ 0 →
+      bottom A (normal a b) = mirror c (topFace A (normal a b)) := by
   classical
   have vary := normal_varies (obstruction_spans hp A hA cap bad)
   let chooseC (a b : ℝ) := if h : ∃ c, bottom A (normal a b) = mirror c (topFace A (normal a b))
@@ -2976,24 +2680,9 @@ theorem symmetric_boundary {p : ℕ} (hp : 2 ≤ p) (A : Finset Lattice) (hA : A
     · exact (h₁ a ha b).trans ((h₁ a ha 1).symm.trans ((h₂ 1 one_ne_zero a).trans
         ((h₂ 1 one_ne_zero 1).symm.trans (h₁ 1 one_ne_zero 1))))
     · exact (h₂ b hb a).trans ((h₂ b hb 1).symm.trans (h₁ 1 one_ne_zero b))
-  have refl (a b : ℝ) (hn : a ≠ 0 ∨ b ≠ 0) :
-      bottom A (normal a b) = mirror c (topFace A (normal a b)) := cst a b hn ▸ spec a b hn
-  refine ⟨c,refl,?_⟩
-  have preserve (x : Lattice) (hx : x ∈ boundaryRows A) : c-x ∈ boundaryRows A := by
-    obtain ⟨a,b,hn,hx⟩ := boundary_mem.mp hx
-    apply boundary_mem.mpr
-    refine ⟨-a,-b,by simpa using hn,?_⟩
-    rw [topFace,normal_neg,neg_neg,refl _ _ hn,mirror_mem,sub_sub_cancel]
-    exact hx
-  ext x
-  rw [mirror_mem]
-  exact ⟨preserve x,fun h => by simpa using preserve (c-x) h⟩
+  exact ⟨c,fun a b hn => cst a b hn ▸ spec a b hn⟩
 
 end SquarePlaneLattice
-
-/-! Uniqueness of unordered transverse boundary decompositions for a
-centrally symmetric planar convex polygon, using only supporting inequalities.
-Normals of each pair are ordered by positive determinant. -/
 
 namespace SquarePlaneBoundary
 abbrev Pt := ℝ × ℝ
@@ -3019,10 +2708,6 @@ theorem ordered_normal_height (n m v h : Pt) (hnm : 0 < det n m)
   rw [← bracket]
   exact sub_nonneg.mpr ((mul_nonpos_of_nonpos_of_nonneg hx hm.le).trans (mul_nonneg hy hn.le))
 
-/-- If a+b and x+y are equal boundary sums, a,b,x,y lie on exposed edges,
-and both pairs have independent supporting normals, ordering by the normal
-determinant makes the summands identical. Positivity against v is established
-below from central symmetry and strict interior of the transverse edges. -/
 theorem unique_ordered (a b x y v n m r s : Pt) (total : a+b=x+y)
     (nm : 0 < det n m) (rs : 0 < det r s)
     (nv : 0 < dot n v) (mv : 0 < dot m v) (rv : 0 < dot r v) (sv : 0 < dot s v)
@@ -3039,21 +2724,7 @@ theorem unique_ordered (a b x y v n m r s : Pt) (total : a+b=x+y)
   rw [det_sub] at h₁ h₂
   have hzero : det v (x-a)=0 := by rw [det_sub]; linarith
   have hnonzero : v ≠ 0 := by intro e; simp [e,dot] at nv
-  have parallel : ∃ t : ℝ, x-a = t • v := by
-    let w := x-a
-    change det v w = 0 at hzero
-    unfold det at hzero
-    by_cases hz : v.1 = 0
-    · have vy : v.2 ≠ 0 := fun h => hnonzero (Prod.ext hz h)
-      have wx : w.1 = 0 := by
-        rw [hz,zero_mul,zero_sub,neg_eq_zero] at hzero
-        exact (mul_eq_zero.mp hzero).resolve_left vy
-      exact ⟨w.2/v.2,Prod.ext (by change w.1 = (w.2/v.2)*v.1; simp [hz,wx]) (div_mul_cancel₀ _ vy).symm⟩
-    · refine ⟨w.1/v.1, Prod.ext (div_mul_cancel₀ _ hz).symm ?_⟩
-      change w.2 = w.1/v.1*v.2
-      field_simp
-      linear_combination hzero
-  obtain ⟨t,he⟩ := parallel
+  obtain ⟨t,he⟩ := SquarePlaneLabels.scalar_of_det_zero hnonzero hzero
   have scale (q : Pt) : dot q (x-a) = t * dot q v := by rw [he]; simp [dot]; ring
   rw [scale] at hn hm
   have ht := nonpos_of_mul_nonpos_left hn nv
@@ -3066,9 +2737,6 @@ def lerp (a b : Pt) (t : ℝ) : Pt := (1-t) • a + t • b
 theorem dot_lerp (n a b : Pt) (t : ℝ) : dot n (lerp a b t) =
     (1-t)*dot n a+t*dot n b := by simp [dot,lerp]; ring
 
-/-- If a is supported by n, b lies strictly inside an edge of a different
-direction, and the reflected endpoints satisfy the same bound as a, then
-the displacement a+b−c has strictly positive normal component. -/
 theorem transverse_positive (n a l r c : Pt) (t : ℝ) (ht : 0<t) (ht' : t<1)
     (hl : dot n (c-l) ≤ dot n a) (hr : dot n (c-r) ≤ dot n a)
     (sep : dot n l ≠ dot n r) : 0 < dot n (a+lerp l r t-c) := by
@@ -3084,8 +2752,6 @@ namespace SquarePlaneBoundary
 open scoped Pointwise
 abbrev Edge := Pt × Pt
 
-/-- Consecutive samples on a supporting line, sorted by a fixed generic
-projection. Collinear subdivisions are included. -/
 structure Supported (D : Finset Pt) (w : Pt) (e : Edge) (n : Pt) : Prop where
   left_mem : e.1 ∈ D
   right_mem : e.2 ∈ D
@@ -3122,7 +2788,7 @@ theorem lerp_support_eq {n a b : Pt} {H t : ℝ} (ha : dot n a ≤ H) (hb : dot 
     nlinarith [mul_nonneg (sub_nonneg.mpr ht'.le) (sub_nonneg.mpr ha),mul_pos ht (sub_pos.mpr h)]
 
 theorem elementary_unique {D : Finset Pt} {w n r : Pt} {e f : Edge}
-    (ew : Set.InjOn (dot w) (D : Set Pt)) (he : Supported D w e n) (hf : Supported D w f r)
+    (ew : InjOn (dot w) (D : Set Pt)) (he : Supported D w e n) (hf : Supported D w f r)
     {t u : ℝ} (ht : 0<t) (ht' : t<1) (hu : 0<u) (hu' : u<1)
     (eq : lerp e.1 e.2 t = lerp f.1 f.2 u) : e=f := by
   have ef := lerp_support_eq (he.support _ hf.left_mem) (he.support _ hf.right_mem) hu hu'
@@ -3144,21 +2810,20 @@ theorem elementary_unique {D : Finset Pt} {w n r : Pt} {e f : Edge}
     · exact he.consecutive _ hf.right_mem ef.2 ⟨l₁.trans h₂,bad⟩
     · exact hf.consecutive _ he.right_mem fe.2 ⟨l₂.trans h₁,bad⟩
 
-/-- Nonparallel supporting normals detect strict variation along the other edge. -/
+theorem normals_ext {n m a b : Pt} (nm : det n m ≠ 0)
+    (hn : dot n a = dot n b) (hm : dot m a = dot m b) : a=b := by
+  have van (v : Pt) : det v (a-b) = 0 := by
+    have h := bracket n m v (a-b)
+    rw [dot_sub,dot_sub,hn,hm,sub_self,sub_self,zero_mul,zero_mul,sub_self] at h
+    exact (mul_eq_zero.mp h.symm).resolve_left nm
+  have h := van (0,1); have k := van (1,0)
+  simp [det] at h k
+  exact Prod.ext (by linarith) (by linarith)
+
 theorem transverse_levels {D : Finset Pt} {w n m : Pt} {e : Edge}
     (he : Supported D w e m) (nm : det n m ≠ 0) : dot n e.1 ≠ dot n e.2 := by
-  intro h
-  have dm : dot m (e.2-e.1) = 0 := by rw [dot_sub,he.level,sub_self]
-  have dn : dot n (e.2-e.1) = 0 := by rw [dot_sub,h,sub_self]
-  have zero (v : Pt) : det v (e.2-e.1) = 0 := by
-    have q := bracket n m v (e.2-e.1)
-    rw [dm,dn,zero_mul,zero_mul,sub_self] at q
-    exact (mul_eq_zero.mp q.symm).resolve_left nm
-  have z₁ := zero (0,1)
-  have z₂ := zero (1,0)
-  simp [det] at z₁ z₂
-  have same : e.2 = e.1 := Prod.ext (by linarith) (by linarith)
-  exact he.increasing.ne (congrArg (dot w) same.symm)
+  intro eq
+  exact he.increasing.ne (congrArg (dot w) (normals_ext nm eq he.level.symm))
 
 end SquarePlaneBoundary
 
@@ -3179,7 +2844,7 @@ def OpenTile {D : Finset Pt} {w : Pt} (T : Tile D w) (x : Pt) : Prop :=
 
 theorem det_flip (n m : Pt) : det m n = -det n m := by unfold det; ring
 
-theorem tile_separation {D : Finset Pt} {w c x : Pt} (ew : Set.InjOn (dot w) (D : Set Pt))
+theorem tile_separation {D : Finset Pt} {w c x : Pt} (ew : InjOn (dot w) (D : Set Pt))
     (symm : ∀ z ∈ D, c-z ∈ D) (T U : Tile D w) (hT : OpenTile T x) (hU : OpenTile U x) :
     T.e=U.e ∧ T.f=U.f := by
   obtain ⟨t,u,ht,ht',hu,hu',h⟩ := hT
@@ -3211,19 +2876,8 @@ theorem tile_separation {D : Finset Pt} {w c x : Pt} (ew : Set.InjOn (dot w) (D 
     (bound U.es T.es ht ht') (bound U.fs T.fs hu hu')
   exact ⟨elementary_unique ew T.es U.es ht ht' ha ha' E,elementary_unique ew T.fs U.fs hu hu' hb hb' F⟩
 
-theorem normals_ext {n m a b : Pt} (nm : det n m ≠ 0)
-    (hn : dot n a = dot n b) (hm : dot m a = dot m b) : a=b := by
-  have van (v : Pt) : det v (a-b) = 0 := by
-    have h := bracket n m v (a-b)
-    rw [dot_sub,dot_sub,hn,hm,sub_self,sub_self,zero_mul,zero_mul,sub_self] at h
-    exact (mul_eq_zero.mp h.symm).resolve_left nm
-  have h := van (0,1); have k := van (1,0)
-  simp [det] at h k
-  exact Prod.ext (by linarith) (by linarith)
-
 theorem dot_smul (n e : Pt) (t : ℝ) : dot n (t • e) = t*dot n e := by simp [dot]; ring
 
-/-- Coordinates of a direction along the two primal edge vectors. -/
 theorem tile_coordinates {D : Finset Pt} {w : Pt} (T : Tile D w) (v : Pt)
     (hn : dot T.n v ≠ 0) (hm : dot T.m v ≠ 0) :
     ∃ a b : ℝ, a ≠ 0 ∧ b ≠ 0 ∧ a • (T.e.2-T.e.1)+b • (T.f.2-T.f.1)=v := by
@@ -3242,8 +2896,6 @@ theorem tile_coordinates {D : Finset Pt} {w : Pt} (T : Tile D w) (v : Pt)
   · rw [dot_add,dot_smul,dot_smul,ef,mul_zero,zero_add,div_mul_cancel₀ _ nf]
   · rw [dot_add,dot_smul,dot_smul,fg,mul_zero,add_zero,div_mul_cancel₀ _ me]
 
-/-- The endpoint from which a sufficiently small positive step along the signed
-edge direction enters the relative interior. -/
 theorem inward_segment (e : Edge) (a : ℝ) (ha : a ≠ 0) :
     ∃ z : Pt, (z=e.1 ∨ z=e.2) ∧ ∃ d : ℝ, 0 < d ∧ ∀ s : ℝ, 0 < s → s < d →
       ∃ t : ℝ, 0 < t ∧ t < 1 ∧ z + s • (a • (e.2-e.1)) = lerp e.1 e.2 t := by
@@ -3274,7 +2926,6 @@ theorem inward_corner {D : Finset Pt} {w : Pt} (T : Tile D w) (v : Pt)
   rw [← et,← eu,←coord,smul_add]
   abel
 
-/-- A finite family of nonzero normals admits a common nonorthogonal vector. -/
 theorem generic_vector (N : Finset Pt) : ∃ v : Pt, ∀ n ∈ N, n ≠ 0 → dot n v ≠ 0 := by
   classical
   obtain ⟨z,hz⟩ := Infinite.exists_notMem_finset (N.image (fun n => -n.1/n.2))
@@ -3284,22 +2935,11 @@ theorem generic_vector (N : Finset Pt) : ∃ v : Pt, ∀ n ∈ N, n ≠ 0 → do
   by_cases b : n.2=0
   · exact hne (Prod.ext (by simpa [b] using he) b)
   · apply hz
-    refine Finset.mem_image.mpr ⟨n,hn,?_⟩
+    refine mem_image.mpr ⟨n,hn,?_⟩
     apply (div_eq_iff b).mpr
     linarith [mul_comm z n.2]
 
-theorem generic_projection (D : Finset Pt) : ∃ w : Pt, Set.InjOn (dot w) (D : Set Pt) := by
-  obtain ⟨w,hw⟩ := generic_vector (D-D)
-  refine ⟨w,?_⟩
-  intro x hx y hy eq
-  by_contra ne
-  apply hw (x-y) (Finset.sub_mem_sub hx hy) (sub_ne_zero.mpr ne)
-  have h : dot w (x-y) = 0 := by rw [dot_sub,eq,sub_self]
-  simpa [dot,mul_comm] using h
-
-/-- Each ordered nonparallel pair accounts for a distinct actual sum of
-two boundary samples, even at nonconforming tile junctions. -/
-theorem tiles_le_sums {D : Finset Pt} {w c : Pt} (ew : Set.InjOn (dot w) (D : Set Pt))
+theorem tiles_le_sums {D : Finset Pt} {w c : Pt} (ew : InjOn (dot w) (D : Set Pt))
     (symm : ∀ z ∈ D, c-z ∈ D) (F : Finset (Edge × Edge))
     (witness : ∀ k ∈ F, ∃ T : Tile D w, T.e=k.1 ∧ T.f=k.2) : F.card ≤ (D+D).card := by
   classical
@@ -3307,10 +2947,10 @@ theorem tiles_le_sums {D : Finset Pt} {w c : Pt} (ew : Set.InjOn (dot w) (D : Se
   obtain ⟨v,hv⟩ := generic_vector ((Finset.univ.image (fun k : F => (T k).n)) ∪
     (Finset.univ.image (fun k : F => (T k).m)))
   have select (k : F) := inward_corner (T k) v
-    (hv _ (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨k,Finset.mem_univ _,rfl⟩)) (T k).es.normal_ne)
-    (hv _ (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨k,Finset.mem_univ _,rfl⟩)) (T k).fs.normal_ne)
+    (hv _ (mem_union_left _ (mem_image.mpr ⟨k,mem_univ _,rfl⟩)) (T k).es.normal_ne)
+    (hv _ (mem_union_right _ (mem_image.mpr ⟨k,mem_univ _,rfl⟩)) (T k).fs.normal_ne)
   choose z zin d dpos meets using select
-  have inj : Function.Injective z := by
+  have inj : Injective z := by
     intro i j eq
     let s := min (d i) (d j)/2
     have pos := lt_min (dpos i) (dpos j)
@@ -3322,7 +2962,7 @@ theorem tiles_le_sums {D : Finset Pt} {w c : Pt} (ew : Set.InjOn (dot w) (D : Se
     obtain ⟨e,f⟩ := tile_separation ew symm _ _ hi hj
     apply Subtype.ext
     exact Prod.ext ((E i).symm.trans (e.trans (E j))) ((G i).symm.trans (f.trans (G j)))
-  simpa using (Finset.card_le_card_of_injOn z (t:=D+D) (s:=Finset.univ)
+  simpa using (card_le_card_of_injOn z (t:=D+D) (s:=Finset.univ)
     (fun k _ => zin k) inj.injOn)
 
 end SquarePlaneBoundary
@@ -3350,27 +2990,25 @@ theorem roof_eq_slope {x z : Pt} (k : ℝ) (hx : x.1 < z.1) :
   simp only [slope,roof_dot,div_eq_iff (sub_ne_zero.mpr hx.ne')]
   constructor <;> intro h <;> linarith
 
-/-- Each sampled upper hull point other than the rightmost starts an elementary
-upper edge. Maximize secant slope to its right and take the nearest tie. -/
-theorem next_upper {D : Finset Pt} {x : Pt} (gx : Set.InjOn (dot axis) (D : Set Pt))
+theorem next_upper {D : Finset Pt} {x : Pt} (gx : InjOn (dot axis) (D : Set Pt))
     (hx : x ∈ upper D) (later : ∃ y ∈ D, x.1 < y.1) :
     ∃ y : Pt, Supported D axis (x,y) (roofNormal (slope x y)) := by
   classical
-  obtain ⟨xm,k,hk⟩ := Finset.mem_filter.mp hx
+  obtain ⟨xm,k,hk⟩ := mem_filter.mp hx
   let R := D.filter (fun y => x.1 < y.1)
   obtain ⟨z,hz,ltz⟩ := later
-  have hR : R.Nonempty := ⟨z,Finset.mem_filter.mpr ⟨hz,ltz⟩⟩
+  have hR : R.Nonempty := ⟨z,mem_filter.mpr ⟨hz,ltz⟩⟩
   obtain ⟨u,hu,high⟩ := Finset.exists_max_image R (slope x) hR
   let U := R.filter (fun y => slope x y = slope x u)
-  obtain ⟨y,hy,near⟩ := Finset.exists_min_image U Prod.fst ⟨u,Finset.mem_filter.mpr ⟨hu,rfl⟩⟩
-  obtain ⟨yr,ys⟩ := Finset.mem_filter.mp hy
-  obtain ⟨ym,lt⟩ := Finset.mem_filter.mp yr
+  obtain ⟨y,hy,near⟩ := Finset.exists_min_image U fst ⟨u,mem_filter.mpr ⟨hu,rfl⟩⟩
+  obtain ⟨yr,ys⟩ := mem_filter.mp hy
+  obtain ⟨ym,lt⟩ := mem_filter.mp yr
   have le := (roof_iff_slope k lt).mp (hk y ym)
-  refine ⟨y,xm,ym,by simpa using lt,by intro e; have := congrArg Prod.snd e; norm_num [roofNormal] at this,
+  refine ⟨y,xm,ym,by simpa using lt,by intro e; have := congrArg snd e; norm_num [roofNormal] at this,
     (roof_eq_slope _ lt).mpr rfl,?_,?_⟩
   · intro q hq
     rcases lt_trichotomy x.1 q.1 with pos|eq|neg
-    · exact (roof_iff_slope _ pos).mpr ((high q (Finset.mem_filter.mpr ⟨hq,pos⟩)).trans_eq ys.symm)
+    · exact (roof_iff_slope _ pos).mpr ((high q (mem_filter.mpr ⟨hq,pos⟩)).trans_eq ys.symm)
     · have e := gx xm hq (by simpa only [dot_axis] using eq)
       rw [e]
     · have hh := hk q hq
@@ -3379,12 +3017,10 @@ theorem next_upper {D : Finset Pt} {x : Pt} (gx : Set.InjOn (dot axis) (D : Set 
   · intro q hq eq hbetween
     obtain ⟨ql,qr⟩ := hbetween
     simp only [dot_axis] at ql qr
-    have qm : q ∈ U := Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨hq,ql⟩,
+    have qm : q ∈ U := mem_filter.mpr ⟨mem_filter.mpr ⟨hq,ql⟩,
       ((roof_eq_slope _ ql).mp eq).trans ys⟩
     exact qr.not_ge (near q qm)
 
-/-- Reflecting an elementary upper edge gives an elementary lower edge, with
-the two endpoints reversed so the projection is still increasing. -/
 def reflectEdge (c : Pt) (e : Edge) : Edge := (c-e.2,c-e.1)
 
 theorem reflect_twice (c : Pt) (e : Edge) : reflectEdge c (reflectEdge c e)=e := by
@@ -3408,34 +3044,34 @@ theorem reflect_supported {D : Finset Pt} {w c n : Pt} {e : Edge}
     · simp only [reflectEdge,dot_sub] at h ⊢
       constructor <;> linarith [h.1,h.2]
 
-theorem chosen_upper_edges {D : Finset Pt} (gx : Set.InjOn (dot axis) (D : Set Pt))
+theorem chosen_upper_edges {D : Finset Pt} (gx : InjOn (dot axis) (D : Set Pt))
     (hD : D.Nonempty) :
-    ∃ E : Finset Edge, (upper D).card ≤ E.card+1 ∧ Set.InjOn Prod.fst (E : Set Edge) ∧
+    ∃ E : Finset Edge, (upper D).card ≤ E.card+1 ∧ InjOn fst (E : Set Edge) ∧
       ∀ e ∈ E, Supported D axis e (roofNormal (slope e.1 e.2)) := by
   classical
-  obtain ⟨r,hr,last⟩ := Finset.exists_max_image D Prod.fst hD
+  obtain ⟨r,hr,last⟩ := Finset.exists_max_image D fst hD
   let S := (upper D).erase r
   have existNext (x : S) : ∃ y, Supported D axis (x.val,y) (roofNormal (slope x.val y)) := by
-    obtain ⟨ne,hu⟩ := Finset.mem_erase.mp x.property
-    have xm := (Finset.mem_filter.mp hu).1
+    obtain ⟨ne,hu⟩ := mem_erase.mp x.property
+    have xm := (mem_filter.mp hu).1
     have lt : x.val.1 < r.1 := (last _ xm).lt_of_ne (fun e => ne (gx xm hr (by simpa using e)))
     exact next_upper gx hu ⟨r,hr,lt⟩
   choose y hy using existNext
   let f (x : S) : Edge := (x.val,y x)
   let E := Finset.univ.image f
-  have fi : Function.Injective f := fun x z e => Subtype.ext (congrArg Prod.fst e)
-  have ec : E.card = S.card := by simp [E,Finset.card_image_of_injective _ fi]
+  have fi : Injective f := fun x z e => Subtype.ext (congrArg fst e)
+  have ec : E.card = S.card := by simp [E,card_image_of_injective _ fi]
   refine ⟨E,?_,?_,?_⟩
   · rw [ec]
     by_cases hm : r ∈ upper D
     · exact (Finset.card_erase_add_one hm).symm.le
     · simp [S,Finset.erase_eq_of_notMem hm]
   · intro e he g hg eq
-    obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp he
-    obtain ⟨z,_,rfl⟩ := Finset.mem_image.mp hg
+    obtain ⟨x,_,rfl⟩ := mem_image.mp he
+    obtain ⟨z,_,rfl⟩ := mem_image.mp hg
     exact congrArg f (Subtype.ext eq)
   · intro e he
-    obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp he
+    obtain ⟨x,_,rfl⟩ := mem_image.mp he
     exact hy x
 
 end SquarePlaneBoundary
@@ -3456,8 +3092,6 @@ theorem chord_right {a b : Pt} (ab : a.1 < b.1) : chord a b b.1=b.2 := by
 theorem chord_mid (a b x y : Pt) : chord a b (mid x y).1=(chord a b x.1+chord a b y.1)/2 := by
   simp [mid,chord]; ring
 
-/-- A continuous chain graph through knots in strictly increasing abscissa.
-Constant extension outside its domain makes deletion a local operation. -/
 noncomputable def graph : List Pt → ℝ → ℝ
   | [], _ => 0
   | [a], _ => a.2
@@ -3505,7 +3139,6 @@ theorem valley_band {a b c : Pt} (ab : a.1 < b.1) (bc : b.1 < c.1)
   · nlinarith [mul_pos (sub_pos.mpr u) (sub_pos.mpr l)]
   · nlinarith [mul_pos (sub_pos.mpr v) (sub_pos.mpr r)]
 
-
 theorem valley_old {a b c : Pt} (ab : a.1 < b.1) (bc : b.1 < c.1)
     (valley : b.2 < chord a c b.1) {s : ℝ} (lb : a.1 ≤ s) (ub : s ≤ c.1) (xs : List Pt) :
     graph (a::b::c::xs) s=max (chord a b s) (chord b c s) := by
@@ -3520,9 +3153,6 @@ theorem valley_old {a b c : Pt} (ab : a.1 < b.1) (bc : b.1 < c.1)
     unfold chord
     nlinarith [mul_nonneg (sub_nonneg.mpr u.le) (sub_nonneg.mpr h'.le)]
 
-/-- Exact geometric effect of deleting an internal strict valley. Outside the
-open interval the two graphs agree; inside, the old V is the maximum of its
-two extended side lines and the new graph is the chord. -/
 def Change (old new : List Pt) (a b c : Pt) : Prop := ∀ s : ℝ,
   (a.1 < s ∧ s < c.1 → graph old s=max (chord a b s) (chord b c s) ∧ graph new s=chord a c s) ∧
   (¬(a.1 < s ∧ s < c.1) → graph old s=graph new s)
@@ -3617,14 +3247,12 @@ theorem swept_averages {L K : List Pt} {a b c x : Pt} (h : Change L K a b c)
     step c (ab.trans bc).le le_rfl ((le_max_left _ _).trans_eq lc.symm)
     (chord_right bc).le (chord_right (ab.trans bc)).symm.le⟩
 
-theorem mid_inj (a : Pt) : Function.Injective (mid a) := by
+theorem mid_inj (a : Pt) : Injective (mid a) := by
   intro x y eq
   apply Prod.ext
-  · have h := congrArg Prod.fst eq; simp [mid] at h; linarith
-  · have h := congrArg Prod.snd eq; simp [mid] at h; linarith
+  · have h := congrArg fst eq; simp [mid] at h; linarith
+  · have h := congrArg snd eq; simp [mid] at h; linarith
 
-/-- The central midpoint separates the two injective endpoint families by
-abscissa. This count works on a single segment as well as on a swept band. -/
 theorem midpoint_count (a c : Pt) (G R : Finset Pt)
     (range : ∀ x ∈ G, a.1 < x.1 ∧ x.1 < c.1) (center : mid a c ∈ R)
     (members : ∀ x ∈ G, mid a x ∈ R ∧ mid c x ∈ R) : 2*G.card+1 ≤ R.card := by
@@ -3632,49 +3260,39 @@ theorem midpoint_count (a c : Pt) (G R : Finset Pt)
   let P := G.image (mid a)
   let Q := G.image (mid c)
   have left (x : Pt) (hx : x ∈ P) : x.1 < (mid a c).1 := by
-    obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨z,hz,rfl⟩ := mem_image.mp hx
     simp only [mid]
     linarith [(range z hz).2]
   have right (x : Pt) (hx : x ∈ Q) : (mid a c).1 < x.1 := by
-    obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨z,hz,rfl⟩ := mem_image.mp hx
     simp only [mid]
     linarith [(range z hz).1]
-  have dis : Disjoint P Q := Finset.disjoint_left.mpr (fun _ h k => (left _ h).not_gt (right _ k))
+  have dis : Disjoint P Q := disjoint_left.mpr (fun _ h k => (left _ h).not_gt (right _ k))
   have absent : mid a c ∉ P ∪ Q := by
     intro h
-    exact (Finset.mem_union.mp h).elim (fun j => (left _ j).false) (fun j => (right _ j).false)
+    exact (mem_union.mp h).elim (fun j => (left _ j).false) (fun j => (right _ j).false)
   have subset : insert (mid a c) (P ∪ Q) ⊆ R := by
     intro z hz
-    rcases Finset.mem_insert.mp hz with rfl|s
+    rcases mem_insert.mp hz with rfl|s
     · exact center
-    rcases Finset.mem_union.mp s with l|r
-    · obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp l; exact (members x hx).1
-    · obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp r; exact (members x hx).2
-  have cnt := Finset.card_le_card subset
-  rw [Finset.card_insert_of_notMem absent,Finset.card_union_of_disjoint dis,
-    show P.card=G.card from Finset.card_image_of_injective _ (mid_inj a),
-    show Q.card=G.card from Finset.card_image_of_injective _ (mid_inj c)] at cnt
+    rcases mem_union.mp s with l|r
+    · obtain ⟨x,hx,rfl⟩ := mem_image.mp l; exact (members x hx).1
+    · obtain ⟨x,hx,rfl⟩ := mem_image.mp r; exact (members x hx).2
+  have cnt := card_le_card subset
+  rw [Finset.card_insert_of_notMem absent,card_union_of_disjoint dis,
+    show P.card=G.card from card_image_of_injective _ (mid_inj a),
+    show Q.card=G.card from card_image_of_injective _ (mid_inj c)] at cnt
   omega
 
 theorem above_card_split {L K : List Pt} {a b c : Pt} (h : Change L K a b c)
     (ab : a.1 < b.1) (bc : b.1 < c.1) (v : b.2 < chord a c b.1) (D : Finset Pt) :
     (above L D).card=(gain L K D).card+(above K D).card := by
   classical
-  have cover : above L D = gain L K D ∪ above K D := by
-    ext x
-    simp only [above,gain,crossing,Finset.mem_filter,Finset.mem_union]
-    have := change_mono h ab bc v x.1
-    constructor
-    · rintro ⟨mem,lt⟩
-      rcases le_or_gt x.2 (graph K x.1) with le|gt
-      · exact Or.inl ⟨mem,lt,le⟩
-      · exact Or.inr ⟨mem,gt⟩
-    · rintro (⟨mem,lt,_⟩|⟨mem,gt⟩)
-      · exact ⟨mem,lt⟩
-      · exact ⟨mem,this.trans_lt gt⟩
-  have dis : Disjoint (gain L K D) (above K D) := Finset.disjoint_left.mpr
-    (by intro z hz hy; exact (Finset.mem_filter.mp hy).2.not_ge (show crossing (graph L) (graph K) z from (Finset.mem_filter.mp hz).2).2)
-  rw [cover,Finset.card_union_of_disjoint dis]
+  simp only [above, gain, crossing, Finset.card_filter, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro z _
+  have := change_mono h ab bc v z.1
+  split_ifs <;> grind
 
 theorem band_count {L K : List Pt} {a b c : Pt} (h : Change L K a b c)
     (ab : a.1 < b.1) (bc : b.1 < c.1) (v : b.2 < chord a c b.1) (E H : Finset Pt)
@@ -3682,12 +3300,12 @@ theorem band_count {L K : List Pt} {a b c : Pt} (h : Change L K a b c)
     2*(gain L K E).card+1 ≤ (gain L K H).card := by
   classical
   apply midpoint_count a c
-  · intro x hx; exact crossing_range h (Finset.mem_filter.mp hx).2
-  · exact Finset.mem_filter.mpr ⟨center,midpoint_crossing h ab bc v⟩
+  · intro x hx; exact crossing_range h (mem_filter.mp hx).2
+  · exact mem_filter.mpr ⟨center,midpoint_crossing h ab bc v⟩
   · intro x hx
-    obtain ⟨mem,swept⟩ := Finset.mem_filter.mp hx
+    obtain ⟨mem,swept⟩ := mem_filter.mp hx
     obtain ⟨aa,cc⟩ := swept_averages h ab bc v swept
-    exact ⟨Finset.mem_filter.mpr ⟨(sums x mem).1,aa⟩,Finset.mem_filter.mpr ⟨(sums x mem).2,cc⟩⟩
+    exact ⟨mem_filter.mpr ⟨(sums x mem).1,aa⟩,mem_filter.mpr ⟨(sums x mem).2,cc⟩⟩
 
 end SquarePlaneSweep
 
@@ -3899,29 +3517,27 @@ theorem terminal_count {C E : Finset Pt} {L : List Pt} (ord : Ordered L) (two : 
     intro z h
     have hz := List.mem_toFinset.mp h
     have zc := subset z hz
-    obtain ⟨k,hk⟩ := roof z.1 (cover z (Finset.mem_union_left _ zc)).1
+    obtain ⟨k,hk⟩ := roof z.1 (cover z (mem_union_left _ zc)).1
     have g := graph_mem ord hz
-    refine Finset.mem_filter.mpr ⟨zc,k,?_⟩
+    refine mem_filter.mpr ⟨zc,k,?_⟩
     intro y hy
-    have le := hk y (Finset.mem_union_left _ hy)
+    have le := hk y (mem_union_left _ hy)
     simp only [roof_dot]
     change graph L z.1=z.2 at g
     linarith
-  have nodup : L.Nodup := ord.imp (fun {x y} h e => h.ne (congrArg Prod.fst e))
+  have nodup : L.Nodup := ord.imp (fun {x y} h e => h.ne (congrArg fst e))
   constructor
   · change L.length ≤ _
-    simpa only [List.toFinset_card_of_nodup nodup] using Finset.card_le_card us
+    simpa only [List.toFinset_card_of_nodup nodup] using card_le_card us
   · apply Finset.eq_empty_iff_forall_notMem.mpr
     intro z hz
-    obtain ⟨mem,lt⟩ := Finset.mem_filter.mp hz
-    have m : z ∈ C∪E := Finset.mem_union_right _ mem
+    obtain ⟨mem,lt⟩ := mem_filter.mp hz
+    have m : z ∈ C∪E := mem_union_right _ mem
     obtain ⟨k,hk⟩ := roof z.1 (cover z m).1
     have le := hk z m
     simp only [sub_self,mul_zero,add_zero] at le
     exact lt.not_ge le
 
-/-- Sweep through every strict valley. Each removal uses one independent new
-chord midpoint, in addition to two sums per newly covered noncommon point. -/
 theorem upper_sweep (C E H : Finset Pt) (sums : ∀ x ∈ C, ∀ y ∈ C∪E, mid x y ∈ H)
     (L : List Pt) (ord : Ordered L) (two : 2 ≤ L.length) (subset : ∀ z ∈ L, z ∈ C)
     (cover : Covers L (C∪E)) :
@@ -3945,8 +3561,8 @@ theorem upper_sweep (C E H : Finset Pt) (sums : ∀ x ∈ C, ∀ y ∈ C∪E, mi
     have ch := prefix_change P Q ord ab bc vs
     have ac := subset a (by simp)
     have cc := subset c (by simp)
-    have add := band_count ch ab bc vs E H (sums a ac c (Finset.mem_union_left _ cc)) (fun x hx =>
-      ⟨sums a ac x (Finset.mem_union_right _ hx),sums c cc x (Finset.mem_union_right _ hx)⟩)
+    have add := band_count ch ab bc vs E H (sums a ac c (mem_union_left _ cc)) (fun x hx =>
+      ⟨sums a ac x (mem_union_right _ hx),sums c cc x (mem_union_right _ hx)⟩)
     have splitE := above_card_split ch ab bc vs E
     have splitH := above_card_split ch ab bc vs H
     have ih := upper_sweep C E H sums K (ord.sublist sub) (by simp [K]; omega)
@@ -3980,71 +3596,41 @@ theorem chain_split {a b : Pt} {L : List Pt} (ord : Ordered (a::b::L)) (D : Fins
     (onChain (a::b::L) D).card =
       (if a ∈ D then 1 else 0)+(onSegment a b D).card+(onChain (b::L) D).card := by
   classical
-  let S := onSegment a b D
-  let K := onChain (b::L) D
-  let A := D.filter (·=a)
   have ab := (List.pairwise_cons.mp ord).1 b (by simp)
-  have proper (z : Pt) (hz : z ∈ K) : b.1 ≤ z.1 :=
-    domain_head (List.pairwise_cons.mp ord).2 (Finset.mem_filter.mp hz).2.1
-  have cover : onChain (a::b::L) D = A ∪ S ∪ K := by
-    ext z
-    constructor
-    · intro h
-      obtain ⟨mem,range,eq⟩ := Finset.mem_filter.mp h
-      have minA := domain_head ord range
-      rcases minA.eq_or_lt with e|gt
-      · have h1 : z=a := Prod.ext e.symm (eq.trans (graph_left _ _ _ e.symm.le))
-        exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨mem,h1⟩))
-      · by_cases lt : z.1 < b.1
-        · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr
-            ⟨mem,gt,lt,eq.trans (graph_segment ab gt.le lt.le)⟩))
-        · have fromB : b.1 ≤ z.1 := le_of_not_gt lt
-          obtain ⟨y,hy,ub⟩ := range.2
-          have tail : y ∈ b::L := (List.mem_cons.mp hy).resolve_left (fun ha => by subst y; linarith)
-          rw [graph_step ab,if_neg gt.not_gt,if_neg lt] at eq
-          exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨mem,⟨⟨b,by simp,fromB⟩,y,tail,ub⟩,eq⟩)
-    · intro h
-      rcases Finset.mem_union.mp h with j|j
-      · rcases Finset.mem_union.mp j with am|sm
-        · obtain ⟨mem,rfl⟩ := Finset.mem_filter.mp am
-          exact Finset.mem_filter.mpr ⟨mem,⟨⟨_,by simp,le_rfl⟩,_,by simp,le_rfl⟩,(graph_left _ _ _ le_rfl).symm⟩
-        · obtain ⟨mem,l,r,eq⟩ := Finset.mem_filter.mp sm
-          exact Finset.mem_filter.mpr ⟨mem,⟨⟨a,by simp,l.le⟩,b,by simp,r.le⟩,
-            eq.trans (graph_segment ab l.le r.le).symm⟩
-      · obtain ⟨mem,⟨⟨i,hi,lo⟩,⟨k,hk,ub⟩⟩,eq⟩ := Finset.mem_filter.mp j
-        have lower := proper z j
-        refine Finset.mem_filter.mpr ⟨mem,⟨⟨i,List.mem_cons_of_mem _ hi,lo⟩,k,List.mem_cons_of_mem _ hk,ub⟩,?_⟩
-        rw [graph_step ab,if_neg (ab.trans_le lower).not_gt,if_neg lower.not_gt]
-        exact eq
-  have d₁ : Disjoint A S := by
-    rw [Finset.disjoint_left]
-    intro z ha hs
-    obtain ⟨_,rfl⟩ := Finset.mem_filter.mp ha
-    exact (Finset.mem_filter.mp hs).2.1.false
-  have d₂ : Disjoint (A ∪ S) K := by
-    rw [Finset.disjoint_left]
-    intro z hz hk
-    have p := proper z hk
-    rcases Finset.mem_union.mp hz with m|m
-    · obtain ⟨_,rfl⟩ := Finset.mem_filter.mp m
-      exact ab.not_ge p
-    · exact (Finset.mem_filter.mp m).2.2.1.not_ge p
-  rw [cover,Finset.card_union_of_disjoint d₂,Finset.card_union_of_disjoint d₁]
-  by_cases ha : a ∈ D <;> simp [A,S,K,Finset.filter_eq',ha]
+  have dom (x : ℝ) : InDomain (a::b::L) x ↔
+      (a.1 ≤ x ∧ x ≤ b.1) ∨ InDomain (b::L) x := by
+    have head := @domain_head _ _ x ord
+    simp [InDomain] at *
+    grind
+  have head := @domain_head b L
+  let A := D.filter (·=a)
+  have num : A.card = (if a ∈ D then 1 else 0) := by
+    by_cases ha : a ∈ D <;> simp [A,Finset.filter_eq',ha]
+  rw [← num]
+  simp only [A,onChain,onSegment,Finset.card_filter,← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro z _
+  have tail := head (s := z.1) (List.pairwise_cons.mp ord).2
+  rw [dom, graph_step ab]
+  have endpoint_mem : InDomain (b::L) b.1 :=
+    ⟨⟨b,by simp,le_rfl⟩,b,by simp,le_rfl⟩
+  have endpoint := chord_left a b
+  have point : z.1 = a.1 → z.2 = a.2 → z = a := fun hx hy => Prod.ext hx hy
+  split_ifs <;> grind
 
 theorem segment_count {a b : Pt} (ab : a.1 < b.1) (E H : Finset Pt) (center : mid a b ∈ H)
     (sums : ∀ z ∈ E, mid a z ∈ H ∧ mid b z ∈ H) :
     2*(onSegment a b E).card+1 ≤ (onSegment a b H).card := by
   apply midpoint_count a b
-  · intro x hx; have h := (Finset.mem_filter.mp hx).2; exact ⟨h.1,h.2.1⟩
-  · apply Finset.mem_filter.mpr
+  · intro x hx; have h := (mem_filter.mp hx).2; exact ⟨h.1,h.2.1⟩
+  · apply mem_filter.mpr
     refine ⟨center,by simp [mid]; linarith,by simp [mid]; linarith,?_⟩
     rw [chord_mid,chord_left,chord_right ab]; rfl
   · intro x hx
-    obtain ⟨mem,l,r,eq⟩ := Finset.mem_filter.mp hx
+    obtain ⟨mem,l,r,eq⟩ := mem_filter.mp hx
     have put (z : Pt) (lower : a.1 ≤ z.1) (upper : z.1 ≤ b.1) (on : z.2=chord a b z.1)
         (inH : mid z x ∈ H) : mid z x ∈ onSegment a b H := by
-      apply Finset.mem_filter.mpr
+      apply mem_filter.mpr
       refine ⟨inH,by simp [mid]; linarith,by simp [mid]; linarith,?_⟩
       rw [chord_mid,← on,← eq]; rfl
     exact ⟨put a le_rfl ab.le (chord_left _ _).symm (sums x mem).1,
@@ -4055,7 +3641,7 @@ theorem chain_single (a : Pt) (D : Finset Pt) :
   classical
   have h : onChain [a] D = D.filter (·=a) := by
     ext z
-    rw [onChain,Finset.mem_filter,Finset.mem_filter]
+    rw [onChain,mem_filter,mem_filter]
     simp only [InDomain,List.mem_singleton,exists_eq_left,graph]
     constructor
     · rintro ⟨m,⟨l,r⟩,e⟩; exact ⟨m,Prod.ext (le_antisymm r l) e⟩
@@ -4071,19 +3657,19 @@ theorem baseline (a : Pt) (L : List Pt) (ord : Ordered (a::L)) (C E H : Finset P
   induction L generalizing a with
   | nil =>
     have ac := subset a (by simp)
-    have ne := Finset.disjoint_left.mp dis ac
-    have ah := sums a ac a (Finset.mem_union_left _ ac)
+    have ne := disjoint_left.mp dis ac
+    have ah := sums a ac a (mem_union_left _ ac)
     simpa [chain_single,ne,mid_self a ▸ ah]
   | cons b L ih =>
     obtain ⟨first,sorted⟩ := List.pairwise_cons.mp ord
     have ac := subset a (by simp)
     have bc := subset b (by simp)
-    have ne := Finset.disjoint_left.mp dis ac
-    have ah := sums a ac a (Finset.mem_union_left _ ac)
+    have ne := disjoint_left.mp dis ac
+    have ah := sums a ac a (mem_union_left _ ac)
     rw [mid_self] at ah
     have smaller := ih b sorted (fun z hz => subset z (List.mem_cons_of_mem _ hz))
-    have diff := segment_count (first b (by simp)) E H (sums a ac b (Finset.mem_union_left _ bc))
-      (fun z hz => ⟨sums a ac z (Finset.mem_union_right _ hz),sums b bc z (Finset.mem_union_right _ hz)⟩)
+    have diff := segment_count (first b (by simp)) E H (sums a ac b (mem_union_left _ bc))
+      (fun z hz => ⟨sums a ac z (mem_union_right _ hz),sums b bc z (mem_union_right _ hz)⟩)
     rw [chain_split ord E,chain_split ord H,if_neg ne,if_pos ah,List.length_cons]
     omega
 
@@ -4094,7 +3680,7 @@ open SquarePlaneBoundary
 
 def flip (x : Pt) : Pt := (x.1,-x.2)
 theorem flip_flip (x : Pt) : flip (flip x)=x := by simp [flip]
-theorem flip_inj : Function.Injective flip := Function.LeftInverse.injective flip_flip
+theorem flip_inj : Injective flip := Function.LeftInverse.injective flip_flip
 theorem flip_mid (x y : Pt) : mid (flip x) (flip y)=flip (mid x y) := by ext <;> simp [flip,mid] <;> ring
 
 theorem flip_graph (L : List Pt) (s : ℝ) : graph (L.map flip) s = -graph L s := by
@@ -4114,9 +3700,9 @@ def Dominates (C D : Finset Pt) := ∀ z ∈ D, ∀ n : Pt, ∃ i ∈ C, dot n z
 theorem flip_dominates {C D : Finset Pt} (h : Dominates C D) :
     Dominates (C.image flip) (D.image flip) := by
   intro z hz n
-  obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hz
+  obtain ⟨x,hx,rfl⟩ := mem_image.mp hz
   obtain ⟨i,hi,le⟩ := h x hx (flip n)
-  exact ⟨flip i,Finset.mem_image_of_mem _ hi,by simpa [dot,flip] using le⟩
+  exact ⟨flip i,mem_image_of_mem _ hi,by simpa [dot,flip] using le⟩
 
 theorem domination_cover {C D : Finset Pt} {L : List Pt} (h : Dominates C D)
     (mem : ∀ z, z ∈ L ↔ z ∈ C) : Covers L D := by
@@ -4128,14 +3714,14 @@ theorem domination_cover {C D : Finset Pt} {L : List Pt} (h : Dominates C D)
   obtain ⟨i,hc,le⟩ := h z hz (roofNormal k)
   exact ⟨i,(mem _).mpr hc,le⟩
 
-theorem ordered_points (C : Finset Pt) (gx : Set.InjOn (dot axis) (C : Set Pt)) :
+theorem ordered_points (C : Finset Pt) (gx : InjOn (dot axis) (C : Set Pt)) :
     ∃ L : List Pt, Ordered L ∧ L.length=C.card ∧ ∀ z, z ∈ L ↔ z ∈ C := by
   classical
-  let X := C.image Prod.fst
+  let X := C.image fst
   let y (s : ℝ) := if h : ∃ t : ℝ, (s,t) ∈ C then h.choose else 0
   let pt (s : ℝ) : Pt := (s,y s)
   have pin (s : ℝ) (hs : s ∈ X) : pt s ∈ C := by
-    obtain ⟨⟨u,v⟩,mem,rfl⟩ := Finset.mem_image.mp hs
+    obtain ⟨⟨u,v⟩,mem,rfl⟩ := mem_image.mp hs
     have h : ∃ t : ℝ, (u,t) ∈ C := ⟨v,mem⟩
     simpa only [pt,y,dif_pos h] using h.choose_spec
   have card : X.card=C.card := Finset.card_image_of_injOn (fun x hx z hz e => gx hx hz (by simpa using e))
@@ -4145,7 +3731,7 @@ theorem ordered_points (C : Finset Pt) (gx : Set.InjOn (dot axis) (C : Set Pt)) 
   constructor
   · rintro ⟨s,hs,rfl⟩; exact pin s hs
   · intro hz
-    have xz := Finset.mem_image_of_mem Prod.fst hz
+    have xz := mem_image_of_mem fst hz
     exact ⟨z.1,xz,gx (pin _ xz) hz (by simp [pt])⟩
 
 noncomputable def below (L : List Pt) (D : Finset Pt) := D.filter (fun z => z.2 < graph L z.1)
@@ -4154,41 +3740,21 @@ noncomputable def equalHeight (L : List Pt) (D : Finset Pt) := D.filter (fun z =
 theorem height_count (L : List Pt) (D : Finset Pt) :
     (above L D).card+(below L D).card+(equalHeight L D).card=D.card := by
   classical
-  have h : above L D ∪ below L D ∪ equalHeight L D=D := by
-    ext z
-    simp only [above,below,equalHeight,Finset.mem_union,Finset.mem_filter]
-    constructor
-    · tauto
-    · intro mem
-      rcases lt_trichotomy z.2 (graph L z.1) with l|e|r <;> tauto
-  have d₁ : Disjoint (above L D) (below L D) := by
-    rw [Finset.disjoint_left]; intro z ha hb
-    exact (Finset.mem_filter.mp ha).2.not_gt (Finset.mem_filter.mp hb).2
-  have d₂ : Disjoint (above L D ∪ below L D) (equalHeight L D) := by
-    rw [Finset.disjoint_left]; intro z hab he
-    have eq := (Finset.mem_filter.mp he).2
-    rcases Finset.mem_union.mp hab with ha|hb
-    · exact (Finset.mem_filter.mp ha).2.ne' eq
-    · exact (Finset.mem_filter.mp hb).2.ne eq
-  rw [← Finset.card_union_of_disjoint d₁,← Finset.card_union_of_disjoint d₂,h]
+  simp only [above, below, equalHeight, Finset.card_filter, ← Finset.sum_add_distrib]
+  calc
+    _ = ∑ _ ∈ D, (1 : ℕ) := by
+      apply Finset.sum_congr rfl
+      intro z _
+      split_ifs <;> grind
+    _ = _ := by simp
 
 theorem below_flip (L : List Pt) (D : Finset Pt) :
     (above (L.map flip) (D.image flip)).card=(below L D).card := by
   classical
-  have eq : above (L.map flip) (D.image flip) = (below L D).image flip := by
-    ext z
-    simp only [above,Finset.mem_filter,Finset.mem_image,below]
-    constructor
-    · rintro ⟨⟨x,hx,rfl⟩,lt⟩
-      rw [flip_graph] at lt
-      exact ⟨x,⟨hx,neg_lt_neg_iff.mp lt⟩,rfl⟩
-    · rintro ⟨x,⟨hx,lt⟩,rfl⟩
-      exact ⟨⟨x,hx,rfl⟩,by rw [flip_graph]; exact neg_lt_neg lt⟩
-  rw [eq,Finset.card_image_of_injective _ flip_inj]
+  rw [above, Finset.filter_image, card_image_of_injective _ flip_inj]
+  simp only [flip_graph, flip, neg_lt_neg_iff, below]
 
-/-- A planar common-hull estimate using two opposite sweeps. C is the common
-sample and E the distinct extra samples; H contains all used averages. -/
-theorem common_hull (C E H : Finset Pt) (gx : Set.InjOn (dot axis) (C : Set Pt)) (two : 2 ≤ C.card)
+theorem common_hull (C E H : Finset Pt) (gx : InjOn (dot axis) (C : Set Pt)) (two : 2 ≤ C.card)
     (dom : Dominates C (C∪E)) (dis : Disjoint C E)
     (sums : ∀ x ∈ C, ∀ y ∈ C∪E, mid x y ∈ H) :
     4*C.card+2*E.card ≤ H.card+1+(upper C).card+(upper (C.image flip)).card := by
@@ -4199,15 +3765,15 @@ theorem common_hull (C E H : Finset Pt) (gx : Set.InjOn (dot axis) (C : Set Pt))
   have sz : 2 ≤ L.length := len ▸ two
   have up := upper_sweep C E H sums L ord sz sub cover
   have flipmem (z : Pt) : z ∈ L.map flip ↔ z ∈ C.image flip := by
-    simp only [List.mem_map,Finset.mem_image,mem]
+    simp only [List.mem_map,mem_image,mem]
   have flipdom := flip_dominates dom
   rw [Finset.image_union] at flipdom
   have down := upper_sweep (C.image flip) (E.image flip) (H.image flip) (by
     intro x hx y hy
-    obtain ⟨i,ib,rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨i,ib,rfl⟩ := mem_image.mp hx
     rw [← Finset.image_union] at hy
-    obtain ⟨j,jb,rfl⟩ := Finset.mem_image.mp hy
-    rw [flip_mid]; exact Finset.mem_image_of_mem _ (sums i ib j jb))
+    obtain ⟨j,jb,rfl⟩ := mem_image.mp hy
+    rw [flip_mid]; exact mem_image_of_mem _ (sums i ib j jb))
     (L.map flip) (List.pairwise_map.mpr ord) (by simpa using sz) (fun z hz => (flipmem z).mp hz)
     (domination_cover flipdom flipmem)
   rw [List.length_map,below_flip,below_flip] at down
@@ -4217,12 +3783,12 @@ theorem common_hull (C E H : Finset Pt) (gx : Set.InjOn (dot axis) (C : Set Pt))
     | cons a xs => exact baseline a xs ord C E H sub dis sums
   have ee : onChain L E=equalHeight L E := by
     ext z
-    simp only [onChain,equalHeight,Finset.mem_filter]
-    exact ⟨fun h => ⟨h.1,h.2.2⟩,fun h => ⟨h.1,(cover _ (Finset.mem_union_right _ h.1)).1,h.2⟩⟩
+    simp only [onChain,equalHeight,mem_filter]
+    exact ⟨fun h => ⟨h.1,h.2.2⟩,fun h => ⟨h.1,(cover _ (mem_union_right _ h.1)).1,h.2⟩⟩
   rw [ee] at base
   have hh : onChain L H ⊆ equalHeight L H := fun z hz =>
-    Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hz).1,(Finset.mem_filter.mp hz).2.2⟩
-  have hc := Finset.card_le_card hh
+    mem_filter.mpr ⟨(mem_filter.mp hz).1,(mem_filter.mp hz).2.2⟩
+  have hc := card_le_card hh
   have ec := height_count L E
   have hc' := height_count L H
   omega
@@ -4240,40 +3806,38 @@ theorem ordered_pair_count {α : Type*} [DecidableEq α] (K : Finset α) (N : α
   let L := P.filter (fun e => det (N e.1) (N e.2) < 0)
   let Z := P.filter (fun e => det (N e.1) (N e.2)=0)
   have lcount : L.card ≤ H.card := by
-    apply Finset.card_le_card_of_injOn Prod.swap
+    apply card_le_card_of_injOn Prod.swap
     · intro z hz
-      obtain ⟨mem,lt⟩ := Finset.mem_filter.mp hz
-      obtain ⟨a,b⟩ := Finset.mem_product.mp mem
-      exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨b,a⟩,by change 0 < det (N z.2) (N z.1); rw [det_flip]; linarith⟩
+      obtain ⟨mem,lt⟩ := mem_filter.mp hz
+      obtain ⟨a,b⟩ := mem_product.mp mem
+      exact mem_filter.mpr ⟨mem_product.mpr ⟨b,a⟩,by change 0 < det (N z.2) (N z.1); rw [det_flip]; linarith⟩
     · exact Prod.swap_injective.injOn
   have zcount : Z.card ≤ q*K.card := by
-    apply Finset.card_le_mul_card_image_of_maps_to (f:=Prod.fst) (fun x hx => (Finset.mem_product.mp (Finset.mem_filter.mp hx).1).1)
+    apply Finset.card_le_mul_card_image_of_maps_to (f:=fst) (fun x hx => (mem_product.mp (mem_filter.mp hx).1).1)
     intro i hi
     apply le_trans _ (cap i hi)
-    apply Finset.card_le_card_of_injOn Prod.snd
+    apply card_le_card_of_injOn snd
     · intro z hz
-      obtain ⟨inZ,eq⟩ := Finset.mem_filter.mp hz
-      obtain ⟨mem,zero⟩ := Finset.mem_filter.mp inZ
-      exact Finset.mem_filter.mpr ⟨(Finset.mem_product.mp mem).2,eq ▸ zero⟩
+      obtain ⟨inZ,eq⟩ := mem_filter.mp hz
+      obtain ⟨mem,zero⟩ := mem_filter.mp inZ
+      exact mem_filter.mpr ⟨(mem_product.mp mem).2,eq ▸ zero⟩
     · intro a ha b hb e
-      exact Prod.ext ((Finset.mem_filter.mp ha).2.trans (Finset.mem_filter.mp hb).2.symm) e
+      exact Prod.ext ((mem_filter.mp ha).2.trans (mem_filter.mp hb).2.symm) e
   have cover : P ⊆ H ∪ L ∪ Z := by
     intro z hz
     rcases lt_trichotomy 0 (det (N z.1) (N z.2)) with pos|eq|neg
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hz,pos⟩))
-    · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hz,eq.symm⟩)
-    · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hz,neg⟩))
-  have count := (Finset.card_le_card cover).trans (Finset.card_union_le _ _)
+    · exact mem_union_left _ (mem_union_left _ (mem_filter.mpr ⟨hz,pos⟩))
+    · exact mem_union_right _ (mem_filter.mpr ⟨hz,eq.symm⟩)
+    · exact mem_union_left _ (mem_union_right _ (mem_filter.mpr ⟨hz,neg⟩))
+  have count := (card_le_card cover).trans (Finset.card_union_le _ _)
   have count' := Finset.card_union_le H L
   have pc : P.card=K.card*K.card := Finset.card_product _ _
   change _ ≤ 2*H.card+_
   omega
 
-/-- The starting points of chosen upper edges at any one slope occupy at most
-all but the rightmost point of one supporting line. -/
 theorem upper_parallel_cap {D : Finset Pt} {E : Finset Edge} {p : ℕ}
     (cap : ∀ k h : ℝ, (D.filter (fun z => dot (roofNormal k) z = h)).card ≤ p)
-    (inj : Set.InjOn Prod.fst (E : Set Edge))
+    (inj : InjOn fst (E : Set Edge))
     (sup : ∀ e ∈ E, Supported D axis e (roofNormal (slope e.1 e.2))) (k : ℝ) :
     (E.filter (fun e => slope e.1 e.2=k)).card ≤ p-1 := by
   classical
@@ -4282,21 +3846,21 @@ theorem upper_parallel_cap {D : Finset Pt} {E : Finset Edge} {p : ℕ}
   by_cases hG : G.Nonempty
   · obtain ⟨e,he⟩ := hG
     have supported (f : Edge) (hf : f ∈ G) : Supported D axis f (roofNormal k) := by
-      obtain ⟨fm,eq⟩ := Finset.mem_filter.mp hf
+      obtain ⟨fm,eq⟩ := mem_filter.mp hf
       exact eq ▸ sup f fm
     let h := dot (roofNormal k) e.1
     let R := D.filter (fun z => dot (roofNormal k) z=h)
     have hs := supported e he
-    obtain ⟨r,hr,last⟩ := Finset.exists_max_image R Prod.fst ⟨e.1,Finset.mem_filter.mpr ⟨hs.left_mem,rfl⟩⟩
+    obtain ⟨r,hr,last⟩ := Finset.exists_max_image R fst ⟨e.1,mem_filter.mpr ⟨hs.left_mem,rfl⟩⟩
     have starts (f : Edge) (hf : f ∈ G) : f.1 ∈ R.erase r := by
       have sf := supported f hf
       have eq := le_antisymm (hs.support _ sf.left_mem) (sf.support _ hs.left_mem)
-      have fr : f.2 ∈ R := Finset.mem_filter.mpr ⟨sf.right_mem,sf.level.trans eq⟩
+      have fr : f.2 ∈ R := mem_filter.mpr ⟨sf.right_mem,sf.level.trans eq⟩
       have inc := sf.increasing
       simp only [dot_axis] at inc
       have lt := inc.trans_le (last f.2 fr)
-      exact Finset.mem_erase.mpr ⟨fun zz => lt.ne (congrArg Prod.fst zz),Finset.mem_filter.mpr ⟨sf.left_mem,eq⟩⟩
-    have num := Finset.card_le_card_of_injOn Prod.fst starts (inj.mono (Finset.filter_subset _ _))
+      exact mem_erase.mpr ⟨fun zz => lt.ne (congrArg fst zz),mem_filter.mpr ⟨sf.left_mem,eq⟩⟩
+    have num := card_le_card_of_injOn fst starts (inj.mono (filter_subset _ _))
     have rc := cap k h
     have split := Finset.card_erase_add_one hr
     change R.card ≤ p at rc
@@ -4307,16 +3871,14 @@ theorem slope_reflect (c : Pt) (e : Edge) : slope (reflectEdge c e).1 (reflectEd
   simp only [slope,reflectEdge,Prod.fst_sub,Prod.snd_sub]
   congr 1 <;> ring
 
-/-- If an upper edge is also a reflected upper edge, all samples would lie on
-its line. Full dimension rules this out. -/
 theorem reflected_disjoint {D : Finset Pt} {E : Finset Edge} {c : Pt}
     (symm : ∀ z ∈ D, c-z ∈ D)
     (varies : ∀ k : ℝ, ∃ x ∈ D, ∃ y ∈ D, dot (roofNormal k) x ≠ dot (roofNormal k) y)
     (sup : ∀ e ∈ E, Supported D axis e (roofNormal (slope e.1 e.2))) :
     Disjoint E (E.image (reflectEdge c)) := by
-  rw [Finset.disjoint_left]
+  rw [disjoint_left]
   intro f hf hfi
-  obtain ⟨e,he,eq⟩ := Finset.mem_image.mp hfi
+  obtain ⟨e,he,eq⟩ := mem_image.mp hfi
   subst f
   have a := sup _ hf
   rw [slope_reflect] at a
@@ -4333,10 +3895,8 @@ end SquarePlaneBoundary
 namespace SquarePlaneBoundary
 open scoped Pointwise
 
-/-- The large-boundary branch, including the enumeration of the elementary
-segments and all unordered transverse pairs. -/
 theorem many_upper_sums {p : ℕ} {D : Finset Pt} {c : Pt} (hp : 2 ≤ p)
-    (gx : Set.InjOn (dot axis) (D : Set Pt)) (hD : D.Nonempty)
+    (gx : InjOn (dot axis) (D : Set Pt)) (hD : D.Nonempty)
     (symm : ∀ z ∈ D, c-z ∈ D)
     (varies : ∀ k : ℝ, ∃ x ∈ D, ∃ y ∈ D, dot (roofNormal k) x ≠ dot (roofNormal k) y)
     (cap : ∀ k h : ℝ, (D.filter (fun z => dot (roofNormal k) z = h)).card ≤ p)
@@ -4344,17 +3904,17 @@ theorem many_upper_sums {p : ℕ} {D : Finset Pt} {c : Pt} (hp : 2 ≤ p)
   classical
   obtain ⟨E,num,inj,sup⟩ := chosen_upper_edges gx hD
   let R := reflectEdge c
-  have ri : Function.Injective R := fun _ _ eq => by simpa only [R,reflect_twice] using congrArg R eq
+  have ri : Injective R := fun _ _ eq => by simpa only [R,reflect_twice] using congrArg R eq
   let K := E ∪ E.image R
   let k (e : Edge) := slope e.1 e.2
   let N (e : Edge) := if e ∈ E then roofNormal (k e) else -roofNormal (k e)
   have kc : K.card=2*E.card := by
-    rw [show K=E ∪ E.image R from rfl,Finset.card_union_of_disjoint (reflected_disjoint symm varies sup),
-      Finset.card_image_of_injective _ ri,two_mul]
+    rw [show K=E ∪ E.image R from rfl,card_union_of_disjoint (reflected_disjoint symm varies sup),
+      card_image_of_injective _ ri,two_mul]
   have S (e : Edge) (he : e ∈ K) : Supported D axis e (N e) := by
     by_cases h : e ∈ E
     · simpa only [N,if_pos h,k] using sup e h
-    · obtain ⟨f,hf,rfl⟩ := Finset.mem_image.mp ((Finset.mem_union.mp he).resolve_left h)
+    · obtain ⟨f,hf,rfl⟩ := mem_image.mp ((mem_union.mp he).resolve_left h)
       simpa only [N,if_neg h,k,R,slope_reflect] using reflect_supported symm (sup f hf)
   have same (i j : Edge) (eq : det (N i) (N j)=0) : k j=k i := by
     by_cases a : i ∈ E <;> by_cases b : j ∈ E <;> simp [N,a,b,det,roofNormal] at eq <;> linarith
@@ -4363,16 +3923,16 @@ theorem many_upper_sums {p : ℕ} {D : Finset Pt} {c : Pt} (hp : 2 ≤ p)
     let H := E.filter (fun j => k j=k i)
     have sub : K.filter (fun j => det (N i) (N j)=0) ⊆ H ∪ H.image R := by
       intro j hj
-      obtain ⟨mem,zero⟩ := Finset.mem_filter.mp hj
+      obtain ⟨mem,zero⟩ := mem_filter.mp hj
       have eq := same i j zero
-      rcases Finset.mem_union.mp mem with first|second
-      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨first,eq⟩)
-      · obtain ⟨f,hf,rfl⟩ := Finset.mem_image.mp second
+      rcases mem_union.mp mem with first|second
+      · exact mem_union_left _ (mem_filter.mpr ⟨first,eq⟩)
+      · obtain ⟨f,hf,rfl⟩ := mem_image.mp second
         simp only [k,R,slope_reflect] at eq
-        exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨f,Finset.mem_filter.mpr ⟨hf,eq⟩,rfl⟩)
+        exact mem_union_right _ (mem_image.mpr ⟨f,mem_filter.mpr ⟨hf,eq⟩,rfl⟩)
     have bound : H.card ≤ p-1 := upper_parallel_cap cap inj sup (k i)
-    have cnt := (Finset.card_le_card sub).trans (Finset.card_union_le _ _)
-    rw [Finset.card_image_of_injective _ ri] at cnt
+    have cnt := (card_le_card sub).trans (Finset.card_union_le _ _)
+    rw [card_image_of_injective _ ri] at cnt
     omega
   let F := (K ×ˢ K).filter (fun e => 0 < det (N e.1) (N e.2))
   have cnt := ordered_pair_count K N _ parallel
@@ -4380,8 +3940,8 @@ theorem many_upper_sums {p : ℕ} {D : Finset Pt} {c : Pt} (hp : 2 ≤ p)
   have C : F.card ≤ (D+D).card := by
     apply tiles_le_sums gx symm
     intro e he
-    obtain ⟨mem,pos⟩ := Finset.mem_filter.mp he
-    obtain ⟨a,b⟩ := Finset.mem_product.mp mem
+    obtain ⟨mem,pos⟩ := mem_filter.mp he
+    obtain ⟨a,b⟩ := mem_product.mp mem
     exact ⟨⟨e.1,e.2,N e.1,N e.2,S _ a,S _ b,pos⟩,rfl,rfl⟩
   have size : 4*p-2 ≤ K.card := by omega
   have size' : 2*(p-1)+2*p ≤ K.card := by omega
@@ -4401,16 +3961,16 @@ theorem upper_flip_le {C : Finset Pt} {c : Pt} (symm : ∀ x ∈ C, c-x ∈ C) :
     (upper (C.image flip)).card ≤ (upper C).card := by
   classical
   let back (z : Pt) := c-flip z
-  have fi : Function.Injective back := fun _ _ eq => SquarePlaneSweep.flip_inj (sub_right_inj.mp eq)
-  apply Finset.card_le_card_of_injOn back _ fi.injOn
+  have fi : Injective back := fun _ _ eq => SquarePlaneSweep.flip_inj (sub_right_inj.mp eq)
+  apply card_le_card_of_injOn back _ fi.injOn
   intro z hz
-  obtain ⟨zm,k,hk⟩ := Finset.mem_filter.mp hz
-  obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp zm
+  obtain ⟨zm,k,hk⟩ := mem_filter.mp hz
+  obtain ⟨i,hi,rfl⟩ := mem_image.mp zm
   have val : back (flip i)=c-i := by simp [back,SquarePlaneSweep.flip_flip]
   rw [val]
-  refine Finset.mem_filter.mpr ⟨symm i hi,-k,?_⟩
+  refine mem_filter.mpr ⟨symm i hi,-k,?_⟩
   intro y hy
-  have h := hk (flip (c-y)) (Finset.mem_image_of_mem _ (symm _ hy))
+  have h := hk (flip (c-y)) (mem_image_of_mem _ (symm _ hy))
   simp only [roof_dot,SquarePlaneSweep.flip,Prod.snd_sub,Prod.fst_sub] at h ⊢
   linarith
 
@@ -4419,13 +3979,11 @@ noncomputable def reflected (c : Pt) (A : Finset Pt) := A.image (c-·)
 theorem reflected_mem {c x : Pt} {A : Finset Pt} : x ∈ reflected c A ↔ c-x ∈ A := by
   constructor
   · rintro h
-    obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp h; simpa using hy
-  · intro h; exact Finset.mem_image.mpr ⟨_,h,sub_sub_cancel _ _⟩
+    obtain ⟨y,hy,rfl⟩ := mem_image.mp h; simpa using hy
+  · intro h; exact mem_image.mpr ⟨_,h,sub_sub_cancel _ _⟩
 
-/-- Combine the two planar counts on the centrally symmetric intersection
-of A with its reflection. Hull domination is the only needed symmetry of A. -/
 theorem planar_count {p : ℕ} (hp : 2 ≤ p) (A : Finset Pt) (c : Pt)
-    (gx : Set.InjOn (dot axis) (A : Set Pt))
+    (gx : InjOn (dot axis) (A : Set Pt))
     (dom : Dominates (A ∩ reflected c A) (A ∪ reflected c A))
     (varies : ∀ k : ℝ, ∃ x ∈ A ∩ reflected c A, ∃ y ∈ A ∩ reflected c A,
       dot (roofNormal k) x ≠ dot (roofNormal k) y)
@@ -4439,44 +3997,44 @@ theorem planar_count {p : ℕ} (hp : 2 ≤ p) (A : Finset Pt) (c : Pt)
   let H := (A-A).image (fun x => half (c+x))
   have cs : C ⊆ A := Finset.inter_subset_left
   have symm (x : Pt) (hx : x ∈ C) : c-x ∈ C := by
-    obtain ⟨xa,xb⟩ := Finset.mem_inter.mp hx
-    exact Finset.mem_inter.mpr ⟨reflected_mem.mp xb,reflected_mem.mpr (by simpa using xa)⟩
+    obtain ⟨xa,xb⟩ := mem_inter.mp hx
+    exact mem_inter.mpr ⟨reflected_mem.mp xb,reflected_mem.mpr (by simpa using xa)⟩
   obtain ⟨u,hu,v,hv,ne⟩ := varies 0
   have two : 2 ≤ C.card := Finset.one_lt_card_iff.mpr ⟨u,v,hu,hv,fun e => ne (congrArg _ e)⟩
   have proj := gx.mono (show (C : Set Pt) ⊆ (A : Set Pt) from cs)
   have put (x : Pt) (hx : x ∈ A) (y : Pt) (hy : y ∈ B) : ∃ d ∈ A-A, x+y=c+d := by
-    refine ⟨x-(c-y),Finset.sub_mem_sub hx (reflected_mem.mp hy),?_⟩
+    refine ⟨x-(c-y),sub_mem_sub hx (reflected_mem.mp hy),?_⟩
     abel
   by_cases many : 2*p ≤ (upper C).card
   · have bound := many_upper_sums hp proj ⟨u,hu⟩ symm varies (fun k h =>
-      (Finset.card_le_card (Finset.filter_subset_filter _ cs)).trans (cap k h)) many
+      (card_le_card (Finset.filter_subset_filter _ cs)).trans (cap k h)) many
     have num : (C+C).card ≤ (A-A).card := by
-      apply Finset.card_le_card_of_injOn (fun z => z-c) _ (sub_left_injective.injOn)
+      apply card_le_card_of_injOn (fun z => z-c) _ (sub_left_injective.injOn)
       intro z hz
       obtain ⟨x,hx,y,hy,rfl⟩ := Finset.mem_add.mp hz
-      obtain ⟨d,hd,eq⟩ := put x (cs hx) y (Finset.mem_inter.mp hy).2
+      obtain ⟨d,hd,eq⟩ := put x (cs hx) y (mem_inter.mp hy).2
       change x+y-c ∈ A-A
       simpa [eq] using hd
     have e : 2*p-1+1=2*p := by omega
     nlinarith [congrArg (fun x : ℕ => x^2) e]
   · have un : C∪E=A∪B := by
-      ext z; simp only [C,E,Finset.mem_union,Finset.mem_inter,Finset.mem_sdiff]; tauto
-    have dis : Disjoint C E := Finset.disjoint_left.mpr (fun _ h g => (Finset.mem_sdiff.mp g).2 h)
+      ext z; simp only [C,E,mem_union,mem_inter,Finset.mem_sdiff]; tauto
+    have dis : Disjoint C E := disjoint_left.mpr (fun _ h g => (Finset.mem_sdiff.mp g).2 h)
     have counted := common_hull C E H proj two (un ▸ dom) dis (by
       intro x hx y hy
       rw [un] at hy
       have pair : ∃ d ∈ A-A, x+y=c+d := by
-        rcases Finset.mem_union.mp hy with ha|hb
-        · simpa only [add_comm y x] using put y ha x (Finset.mem_inter.mp hx).2
+        rcases mem_union.mp hy with ha|hb
+        · simpa only [add_comm y x] using put y ha x (mem_inter.mp hx).2
         · exact put x (cs hx) y hb
       obtain ⟨d,hd,eq⟩ := pair
-      refine Finset.mem_image.mpr ⟨d,hd,?_⟩
+      refine mem_image.mpr ⟨d,hd,?_⟩
       rw [← eq]; rfl)
     have small := upper_flip_le symm
     have nc := Finset.card_union_add_card_inter A B
-    have ec := Finset.card_union_of_disjoint dis
+    have ec := card_union_of_disjoint dis
     rw [un] at ec
-    have bc : B.card=A.card := Finset.card_image_of_injective _ (fun _ _ => sub_right_inj.mp)
+    have bc : B.card=A.card := card_image_of_injective _ (fun _ _ => sub_right_inj.mp)
     change (A∪B).card+C.card=A.card+B.card at nc
     have Hc : H.card ≤ (A-A).card := Finset.card_image_le
     omega
@@ -4494,23 +4052,23 @@ noncomputable def chart (t : ℝ) : Lattice →+ Pt where
   map_zero' := by simp
   map_add' x y := by ext <;> simp <;> ring
 
-theorem chart_injective (t : ℝ) : Function.Injective (chart t) := by
+theorem chart_injective (t : ℝ) : Injective (chart t) := by
   intro x y h
-  have a := congrArg Prod.fst h
-  have b := congrArg Prod.snd h
+  have a := congrArg fst h
+  have b := congrArg snd h
   change (x.1 : ℝ)+t*x.2 = (y.1 : ℝ)+t*y.2 at a
   change (x.2 : ℝ) = y.2 at b
   rw [b,add_left_inj] at a
   exact Prod.ext (by exact_mod_cast a) (by exact_mod_cast b)
 
 theorem chart_generic (A : Finset Lattice) : ∃ t : ℝ,
-    Set.InjOn (dot axis) (A.image (chart t) : Set Pt) := by
+    InjOn (dot axis) (A.image (chart t) : Set Pt) := by
   classical
   obtain ⟨t,ht⟩ := Infinite.exists_notMem_finset ((A-A).image (fun z => -(z.1 : ℝ)/z.2))
   refine ⟨t,?_⟩
   intro x hx y hy e
-  obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hx
-  obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hy
+  obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
+  obtain ⟨j,hj,rfl⟩ := mem_image.mp hy
   apply congrArg (chart t)
   simp only [SquarePlaneBoundary.dot_axis] at e
   change (i.1 : ℝ)+t*i.2=(j.1 : ℝ)+t*j.2 at e
@@ -4519,7 +4077,7 @@ theorem chart_generic (A : Finset Lattice) : ∃ t : ℝ,
     exact Prod.ext (by exact_mod_cast e) eq
   · exfalso
     apply ht
-    refine Finset.mem_image.mpr ⟨i-j,Finset.sub_mem_sub hi hj,?_⟩
+    refine mem_image.mpr ⟨i-j,sub_mem_sub hi hj,?_⟩
     have nz : ((i.2 : ℝ)-j.2) ≠ 0 := by exact_mod_cast sub_ne_zero.mpr eq
     simp only [Prod.fst_sub,Prod.snd_sub,Int.cast_sub]
     apply (div_eq_iff nz).mpr
@@ -4541,30 +4099,26 @@ theorem normal_cap {p : ℕ} (hp : 2 ≤ p) {A : Finset Lattice} (cap : LineCap 
   change R.card ≤ p
   by_contra! bad
   obtain ⟨i,j,him,hjm,ne⟩ := Finset.one_lt_card_iff.mp (by omega : 1 < R.card)
-  have mem (x : Lattice) (hx : x ∈ R) := (Finset.mem_filter.mp hx).1
+  have mem (x : Lattice) (hx : x ∈ R) := (mem_filter.mp hx).1
   have sub : R ⊆ lineRow A i j := by
     intro z hz
-    apply Finset.mem_filter.mpr
+    apply mem_filter.mpr
     refine ⟨mem _ hz,?_⟩
     by_contra nd
     obtain ⟨x,hx,y,hy,nxy⟩ := normal_varies (A:=R) ⟨i,him,j,hjm,z,hz,nd⟩ a b nz
-    exact nxy ((Finset.mem_filter.mp hx).2.trans (Finset.mem_filter.mp hy).2.symm)
-  exact bad.not_ge ((Finset.card_le_card sub).trans (cap i (mem _ him) j (mem _ hjm) ne))
+    exact nxy ((mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm)
+  exact bad.not_ge ((card_le_card sub).trans (cap i (mem _ him) j (mem _ hjm) ne))
 
 theorem chart_cap {p : ℕ} (hp : 2 ≤ p) (A : Finset Lattice) (cap : LineCap p A)
     (t k h : ℝ) : ((A.image (chart t)).filter (fun z => dot (roofNormal k) z=h)).card ≤ p := by
-  let n := roofNormal k
-  have nz : n ≠ 0 := by intro e; have := congrArg Prod.snd e; norm_num [n,roofNormal] at this
-  have sub : (A.image (chart t)).filter (fun z => dot n z=h) ⊆
-      (A.filter (fun z => normal n.1 (n.1*t+n.2) z=h)).image (chart t) := by
-    intro z hz
-    obtain ⟨mem,lev⟩ := Finset.mem_filter.mp hz
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp mem
-    exact Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hx,(chart_height t n x).symm.trans lev⟩)
-  exact (Finset.card_le_card sub).trans (Finset.card_image_le.trans (normal_cap hp cap _ _ _ (chart_normal_ne nz t)))
+  rw [Finset.filter_image, card_image_of_injective _ (chart_injective t)]
+  simp only [chart_height]
+  apply normal_cap hp cap
+  apply chart_normal_ne _ t
+  intro eq
+  have := congrArg snd eq
+  norm_num [roofNormal] at this
 
-/-- Every support maximum of the image and of its reflection is attained by
-a point of their intersection. -/
 theorem common_max {A : Finset Lattice} (hA : A.Nonempty) (c : Lattice)
     (symm : ∀ a b : ℝ, a ≠ 0 ∨ b ≠ 0 → bottom A (normal a b)=mirror c (topFace A (normal a b)))
     (t : ℝ) (n : Pt) (hn : n ≠ 0) :
@@ -4576,15 +4130,15 @@ theorem common_max {A : Finset Lattice} (hA : A.Nonempty) (c : Lattice)
   have bot : c-x ∈ bottom A f := by
     rw [show bottom A f=mirror c (topFace A f) from symm _ _ (chart_normal_ne hn t),mirror_mem,sub_sub_cancel]; exact top
   have b := bot_mem.mp bot
-  refine ⟨chart t x,Finset.mem_inter.mpr ⟨Finset.mem_image_of_mem _ hx,reflected_mem.mpr ?_⟩,?_⟩
-  · rw [←map_sub]; exact Finset.mem_image_of_mem _ b.1
+  refine ⟨chart t x,mem_inter.mpr ⟨mem_image_of_mem _ hx,reflected_mem.mpr ?_⟩,?_⟩
+  · rw [←map_sub]; exact mem_image_of_mem _ b.1
   · intro z hz
-    rcases Finset.mem_union.mp hz with left|right
-    · obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp left
+    rcases mem_union.mp hz with left|right
+    · obtain ⟨y,hy,rfl⟩ := mem_image.mp left
       simp only [chart_height]
       exact maxi y hy
-    · obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp right
-      obtain ⟨y,hy,rfl⟩ := Finset.mem_image.mp hq
+    · obtain ⟨q,hq,rfl⟩ := mem_image.mp right
+      obtain ⟨y,hy,rfl⟩ := mem_image.mp hq
       rw [←map_sub,chart_height,chart_height]
       have lower := b.2 y hy
       rw [map_sub] at lower
@@ -4603,14 +4157,14 @@ theorem hereditary_plane (p : ℕ) (A : Finset Lattice) (hp : 2 ≤ p)
   classical
   by_contra bad
   have small (B : Finset Lattice) (sub : B ⊆ A) (hn : B.Nonempty) (lt : B.card < A.card) :
-      PlanarBound p B := hereditary_plane p B hp hn ((Finset.card_le_card sub).trans size) (lineCap_mono cap sub)
-  obtain ⟨c,symm,_⟩ := symmetric_boundary hp A hA cap bad small
+      PlanarBound p B := hereditary_plane p B hp hn ((card_le_card sub).trans size) (lineCap_mono cap sub)
+  obtain ⟨c,symm⟩ := symmetric_boundary hp A hA cap bad small
   obtain ⟨t,gx⟩ := chart_generic A
   let R := A.image (chart t)
   let B := reflected (chart t c) R
   let C := R∩B
   have common (n : Pt) (hn : n ≠ 0) : ∃ i ∈ C, ∀ z ∈ R∪B, dot n z ≤ dot n i := common_max hA c symm t n hn
-  obtain ⟨i,hi,_⟩ := common (1,0) (by intro h; have := congrArg Prod.fst h; norm_num at this)
+  obtain ⟨i,hi,_⟩ := common (1,0) (by intro h; have := congrArg fst h; norm_num at this)
   have dom : Dominates C (R∪B) := by
     intro z hz n
     by_cases h : n=0
@@ -4619,13 +4173,13 @@ theorem hereditary_plane (p : ℕ) (A : Finset Lattice) (hp : 2 ≤ p)
   have spans := obstruction_spans hp A hA cap bad
   have vary (k : ℝ) : ∃ x ∈ C, ∃ y ∈ C, dot (roofNormal k) x ≠ dot (roofNormal k) y := by
     let n := roofNormal k
-    have nz : n ≠ 0 := by intro e; have := congrArg Prod.snd e; norm_num [n,roofNormal] at this
+    have nz : n ≠ 0 := by intro e; have := congrArg snd e; norm_num [n,roofNormal] at this
     obtain ⟨u,hu,high⟩ := common n nz
     obtain ⟨v,hv,low⟩ := common (-n) (neg_ne_zero.mpr nz)
     refine ⟨u,hu,v,hv,?_⟩
     intro eq
     have same (z : Lattice) (hz : z ∈ A) : dot n (chart t z)=dot n u := by
-      have mem : chart t z ∈ R∪B := Finset.mem_union_left _ (Finset.mem_image_of_mem _ hz)
+      have mem : chart t z ∈ R∪B := mem_union_left _ (mem_image_of_mem _ hz)
       apply le_antisymm (high _ mem)
       have rev := low _ mem
       have neg (q : Pt) : dot (-n) q = -dot n q := by simp [dot]; ring
@@ -4633,29 +4187,57 @@ theorem hereditary_plane (p : ℕ) (A : Finset Lattice) (hp : 2 ≤ p)
       exact eq ▸ rev
     obtain ⟨a,ha,b,hb,ne⟩ := normal_varies spans _ _ (chart_normal_ne nz t)
     exact ne ((chart_height t n a).symm.trans ((same a ha).trans ((same b hb).symm.trans (chart_height t n b))))
-  have rc : R.card=A.card := Finset.card_image_of_injective _ (chart_injective t)
+  have rc : R.card=A.card := card_image_of_injective _ (chart_injective t)
   have calcR := SquarePlaneBoundary.planar_count hp R (chart t c) gx dom vary (chart_cap hp A cap t) (rc ▸ size)
-  have diff : R-R=(A-A).image (chart t) := by
-    ext z
-    constructor
-    · intro hz
-      obtain ⟨u,hu,v,hv,rfl⟩ := Finset.mem_sub.mp hz
-      obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp hu
-      obtain ⟨b,hb,rfl⟩ := Finset.mem_image.mp hv
-      rw [← map_sub]
-      exact Finset.mem_image_of_mem _ (Finset.sub_mem_sub ha hb)
-    · intro hz
-      obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hz
-      obtain ⟨a,ha,b,hb,rfl⟩ := Finset.mem_sub.mp hv
-      rw [map_sub]
-      exact Finset.sub_mem_sub (Finset.mem_image_of_mem _ ha) (Finset.mem_image_of_mem _ hb)
-  rw [rc,diff,Finset.card_image_of_injective _ (chart_injective t)] at calcR
+  have diff : R-R=(A-A).image (chart t) := (Finset.image_image₂_distrib (map_sub (chart t))).symm
+  rw [rc,diff,card_image_of_injective _ (chart_injective t)] at calcR
   exact bad calcR
 termination_by A.card
 
+open SquarePlaneRectification (reduceLattice)
+
+theorem lattice_bound (p : ℕ) (hp : p.Prime) (S : Set Lattice) (hf : S.Finite)
+    (hS : BijOn (reduceLattice p) S Set.univ) : (2*p-1)^2 ≤ (S-S).ncard := by
+  classical
+  letI : Fact p.Prime := ⟨hp⟩
+  let A := hf.toFinset
+  have hA : (A : Set Lattice) = S := hf.coe_toFinset
+  have num : A.card = p^2 := by
+    have hc := hS.ncard_eq
+    simpa [← hA,Set.ncard_univ,Nat.card_eq_fintype_card,Fintype.card_prod,ZMod.card,pow_two] using hc
+  have hn : A.Nonempty := card_pos.mp (num ▸ pow_pos hp.pos 2)
+  have h := hereditary_plane p A hp.two_le hn num.le (lineCap_of_inj A (hA ▸ hS.injOn))
+  have diff : ((A-A : Finset Lattice) : Set Lattice) = S-S := by rw [Finset.coe_sub,hA]
+  rw [← diff,Set.ncard_coe_finset]
+  change 4*A.card+1 ≤ (A-A).card+4*p at h
+  rw [num] at h
+  have hh : 1 ≤ 2*p := by have := hp.two_le; omega
+  have e := Nat.sub_add_cancel hh
+  nlinarith [congrArg (fun n : ℕ => n^2) e]
+
 end SquarePlaneLattice
 
+open scoped Pointwise
+open SquarePlaneLabels
+open OMA.S_arxiv_2606_27961 (reduce)
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2606_27961.main := by
-  apply SquarePlaneLabels.target_of_lattice
-  intro p hp _ S hS ht
-  exact SquarePlaneLattice.lattice_of_planar SquarePlaneLattice.hereditary_plane p hp S hS ht
+  intro p hp ho
+  letI : Fact p.Prime := ⟨hp⟩
+  refine ⟨SquarePlaneUpstream.box p hp.two_le, ?_⟩
+  rintro _ ⟨T,hT,rfl⟩
+  have all (x : V p) : ∃ t ∈ T, reduce p t = x := hT.surjOn (Set.mem_univ x)
+  choose s hmem hs using all
+  have hT' : T = range s := by
+    ext t
+    constructor
+    · intro ht
+      exact ⟨reduce p t,hT.injOn (hmem _) ht (hs _)⟩
+    · rintro ⟨x,rfl⟩; exact hmem x
+  have hdown : IsSection s := fun x => (upstream_down _).symm.trans (hs x)
+  rw [hT']
+  by_contra! strict
+  obtain ⟨u,v,P,Q,t,z,huv,hPQ,hu,hv⟩ := aligned_directions s hdown ho strict
+  have p5 := strict_prime_ge_five s hdown ho strict
+  obtain ⟨S,fin,bij,hcard⟩ := rectified_of_aligned s hdown (by omega) ho u v P Q t z huv hPQ hu hv
+  exact strict.not_ge (hcard ▸ SquarePlaneLattice.lattice_bound p hp S fin bij)
